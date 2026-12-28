@@ -15,7 +15,6 @@ from src.detection.phone_detector import PhoneDetector
 from src.ml.feature_collector import FeatureCollector
 from src.ml.driver_risk_model import DriverRiskModel
 from src.alerts.alarm import AlarmManager
-from src.utils.eye_utils import draw_eye_points
 from src.detection.tracking import Calibration
 
 
@@ -144,8 +143,7 @@ class DetectionEngine:
             return True, result
 
         result.face_detected = True
-        points, ear, mar, pose = features
-        left_eye_pixels, right_eye_pixels, mouth_pixels = points
+        _, ear, mar, pose = features
         result.pitch, result.yaw, result.roll = pose
         pitch, yaw = self.calibration.update(pose, ear)
         result.direction = self.get_head_direction(pitch, yaw)
@@ -212,11 +210,6 @@ class DetectionEngine:
         else:
 
             self.alarm.stop_alarm()
-
-        # Draw Eye Points
-        frame = draw_eye_points(frame, left_eye_pixels)
-        frame = draw_eye_points(frame, right_eye_pixels)
-        frame = draw_eye_points(frame, mouth_pixels)
 
         # Draw Face Mesh
         frame = self.draw_landmarks(

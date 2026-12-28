@@ -7,6 +7,7 @@ from src.detection.face_detector import FaceDetector
 from src.detection.tracking import Calibration, prepare_frame, valid_pose, visible_features
 from src.distraction.distraction_detector import DistractionDetector
 from src.head_pose.head_pose_estimator import HeadPoseEstimator
+from src.utils.eye_utils import LEFT_EYE, RIGHT_EYE, MOUTH
 
 
 class TrackingTests(unittest.TestCase):
@@ -48,6 +49,29 @@ class TrackingTests(unittest.TestCase):
     def test_unusable_pose(self):
         for pose in (None, (float("nan"), 0, 0), (0, 90, 0)):
             self.assertFalse(valid_pose(pose))
+
+    def test_overlay_follows_current_landmarks_and_skips_cropped_points(self):
+        image = cv2.imread("phone_test_frame.jpg")
+        detector = FaceDetector(static_image_mode=True)
+        self.addCleanup(detector.face_mesh.close)
+        results = detector.detect_faces(image)
+        face = results.multi_face_landmarks[0]
+        h, w = image.shape[:2]
+        green = (0, 255, 0)
+        before = detector.draw_landmarks(np.zeros_like(image), results)
+        for index in LEFT_EYE + RIGHT_EYE + MOUTH:
+            point = face.landmark[index]
+            self.assertEqual(tuple(before[int(point.y*h), int(point.x*w)]), green)
+
+        # Move the entire mesh, then crop a single eye corner.
+        for point in face.landmark:
+            point.x += 0.05
+        face.landmark[LEFT_EYE[0]].x = -0.01
+        after = detector.draw_landmarks(np.zeros_like(image), results)
+        for index in LEFT_EYE[1:] + RIGHT_EYE + MOUTH:
+            point = face.landmark[index]
+            self.assertEqual(tuple(after[int(point.y*h), int(point.x*w)]), green)
+        self.assertFalse(np.any(np.all(after[:, :4] == green, axis=2)))
 
     def test_visibility_and_exposure(self):
         image = cv2.imread("phone_test_frame.jpg")

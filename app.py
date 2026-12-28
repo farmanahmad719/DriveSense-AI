@@ -15,7 +15,6 @@ from src.reports.report_generator import ReportGenerator
 from src.logger.session_logger import SessionLogger
 from src.utils.video_writer import VideoWriterManager
 from src.utils.screenshot_manager import ScreenshotManager
-from src.utils.eye_utils import draw_eye_points
 from src.detection.tracking import Calibration
 
 
@@ -87,8 +86,7 @@ def main():
 
         features, tracking = detector.measure(results, head_pose_estimator)
         if features is not None:
-            points, ear, mar, pose = features
-            left_eye_pixels, right_eye_pixels, mouth_pixels = points
+            _, ear, mar, pose = features
             pitch, yaw = calibration.update(pose, ear)
             roll = pose[2]
             if calibration.eye_threshold is not None:
@@ -151,10 +149,6 @@ def main():
                 alarm.play_alarm()
             else:
                 alarm.stop_alarm()
-
-            frame = draw_eye_points(frame, left_eye_pixels)
-            frame = draw_eye_points(frame, right_eye_pixels)
-            frame = draw_eye_points(frame, mouth_pixels)
 
         else:
 

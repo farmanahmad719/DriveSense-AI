@@ -6,6 +6,7 @@ from unittest.mock import patch
 import cv2
 from dashboard_app import Dashboard
 from src.settings.settings_manager import SettingsManager
+from src.utils.eye_utils import LEFT_EYE, RIGHT_EYE, MOUTH
 
 
 class DashboardSmokeTest(unittest.TestCase):
@@ -119,7 +120,12 @@ class DashboardSmokeTest(unittest.TestCase):
                     self.assertIn("UNKNOWN", card.ml_label.cget("text"))
                     self.assertEqual(partial.ml_state, "UNKNOWN")
                     draw.assert_called_once()
-                    self.assertTrue(draw.call_args.args[1].multi_face_landmarks)
+                    face = draw.call_args.args[1].multi_face_landmarks[0]
+                    h, w = partial.frame.shape[:2]
+                    for index in LEFT_EYE + RIGHT_EYE + MOUTH:
+                        point = face.landmark[index]
+                        pixel = partial.frame[int(point.y * h), int(point.x * w)]
+                        self.assertEqual(tuple(pixel), (0, 255, 0), index)
                 black = image * 0
                 with patch.object(app.engine.camera, "read_frame", return_value=(True, black)):
                     _, missing = app.engine.process_frame()
