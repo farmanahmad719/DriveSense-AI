@@ -40,11 +40,15 @@ class DashboardSmokeTest(unittest.TestCase):
                 else:
                     app.quit()
 
-            app.after(50, wait_for_eof)
-            app.after(30000, app.quit)
-            app.mainloop()
-            self.assertFalse(errors, errors)
-            self.assertFalse(app.source_active)
+            def run_until_eof():
+                app.after(50, wait_for_eof)
+                timeout = app.after(60000, app.quit)
+                app.mainloop()
+                app.after_cancel(timeout)
+                self.assertFalse(errors, errors)
+                self.assertFalse(app.source_active)
+
+            run_until_eof()
             sample = app.session_history[0]
             self.assertIsNone(sample.frame)
             model = app.engine.driver_risk_model
@@ -53,7 +57,17 @@ class DashboardSmokeTest(unittest.TestCase):
             self.assertEqual(model.predict(sample), (sample.ml_state, sample.ml_confidence))
             label = app.dashboard_page.bottom.detection_card.ml_label.cget("text")
             self.assertIn(sample.ml_state, label)
-            for page in ("Live Monitoring", "Analytics", "Alerts", "Reports",
+            app.sidebar.change_page("Live Monitoring")
+            before = len(app.session_history)
+            with patch("tkinter.filedialog.askopenfilename", return_value="videos/demo.mp4"):
+                app.select_recorded_video()
+            self.assertTrue(app.source_active)
+            run_until_eof()
+            self.assertGreater(len(app.session_history), before)
+            self.assertFalse(app.live_monitoring_page.camera.connected)
+            self.assertIsNone(app.engine.camera.cap)
+
+            for page in ("Analytics", "Alerts", "Reports",
                          "Settings", "Help", "Reports", "Dashboard"):
                 app.sidebar.change_page(page)
                 app.update_idletasks()
