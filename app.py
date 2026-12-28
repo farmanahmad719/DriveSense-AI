@@ -1,6 +1,6 @@
 import cv2
 import time
-import config
+from src.engine.detection_result import DetectionResult
 
 from src.camera.camera import CameraManager
 from src.detection.face_detector import FaceDetector
@@ -62,7 +62,11 @@ def main():
     previous_drowsy = False
     previous_distracted = False
 
-    camera.open_camera(source)
+    try:
+        camera.open_camera(source)
+    except RuntimeError as error:
+        print(error)
+        return
 
     video_writer.initialize(
         camera.get_width(),
@@ -70,20 +74,8 @@ def main():
         camera.get_fps(),
     )
 
-    previous_time = time.time()
-
-    drowsiness_events = 0
-    distraction_events = 0
-
-    ear_sum = 0.0
-    mar_sum = 0.0
-
-    frame_count = 0
-
-    max_fatigue_score = 0
-
-    ear = 0
-    is_drowsy = False
+    previous_time = time.perf_counter()
+    history = []
 
     while True:
 
@@ -91,7 +83,7 @@ def main():
 
         if not ret:
 
-            if config.INPUT_SOURCE == "video":
+            if choice == "2":
                 print("Video completed.")
             else:
                 print("Failed to read frame.")
@@ -118,9 +110,6 @@ def main():
             mar = calculate_mar(mouth_pixels)
 
             ear = (left_ear + right_ear) / 2
-            ear_sum += ear
-            mar_sum += mar
-            frame_count += 1
             pose = head_pose_estimator.estimate_pose(frame, face_landmarks)
 
             if pose is not None:
@@ -142,7 +131,6 @@ def main():
                 direction = "DOWN"
             is_distracted = distraction_detector.update(direction)   
             if is_distracted and not previous_distracted:
-                distraction_events += 1
                 logger.log(
                     "DISTRACTION",
                     f"Driver looking {direction}"
@@ -157,13 +145,11 @@ def main():
 
             previous_distracted = is_distracted
 
-            previous_distracted = is_distracted
 
             blink_detector.update(ear)
 
             is_drowsy = drowsiness_detector.update(ear)
             if is_drowsy and not previous_drowsy:
-                drowsiness_events += 1
                 logger.log("DROWSINESS", "Driver became drowsy")
                 screenshot_manager.save(frame, "drowsy")
 
@@ -177,7 +163,12 @@ def main():
                 is_drowsy,
                 yawn_detector.total_yawns
         )       
-            max_fatigue_score = max(max_fatigue_score, score)
+            history.append(DetectionResult(
+                frame=None, face_detected=True, ear=ear, mar=mar,
+                blink_count=blink_detector.total_blinks,
+                yawn_count=yawn_detector.total_yawns, fatigue_score=score,
+                is_drowsy=is_drowsy, is_distracted=is_distracted,
+            ))
             if is_drowsy or is_distracted:
                 alarm.play_alarm()
             else:
@@ -191,18 +182,13 @@ def main():
         else:
 
             alarm.stop_alarm()
-            is_drowsy = False
+            is_drowsy = is_distracted = False
+            ear = mar = pitch = yaw = roll = 0.0
+            score = direction = "N/A"
 
-        current_time = time.time()
-
-        fps = 1 / (current_time - previous_time)
-
+        current_time = time.perf_counter()
+        fps = 1 / max(current_time - previous_time, 1e-6)
         previous_time = current_time
-        video_writer.initialize(
-            camera.get_width(),
-            camera.get_height(),
-            camera.get_fps(),
-        )
 
         cv2.putText(
             frame,
@@ -245,6 +231,9 @@ def main():
         )
 
         status = "DROWSY" if is_drowsy else "ALERT"
+
+        if not results.multi_face_landmarks:
+            status = "NO FACE"
 
         color = (0, 0, 255) if is_drowsy else (0, 255, 0)
 
@@ -367,6 +356,9 @@ def main():
             break
 
     alarm.stop_alarm()
+    video_writer.release()
+    camera.release_camera()
+    cv2.destroyAllWindows()
 
     print("\n========== SESSION LOG ==========\n")
 
@@ -374,25 +366,9 @@ def main():
         print(log)
 
     logger.save_to_csv()
-    average_ear = 0.0
-    average_mar = 0.0
+    report = report_generator.generate_pdf(history)
+    print(f"Report saved to {report}" if report else "No face samples to report.")
 
-    if frame_count > 0:
-        average_ear = ear_sum / frame_count
-        average_mar = mar_sum / frame_count
-
-    report_generator.generate_report(
-        total_blinks=blink_detector.total_blinks,
-        total_yawns=yawn_detector.total_yawns,
-        fatigue_score=max_fatigue_score,
-        drowsiness_events=drowsiness_events,
-        distraction_events=distraction_events,
-        average_ear=average_ear,
-        average_mar=average_mar,
-    )    
-    video_writer.release()
-    camera.release_camera()
-    cv2.destroyAllWindows()
 
 if __name__ == "__main__":
     main()

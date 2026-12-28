@@ -1,3 +1,4 @@
+from io import BytesIO
 import os
 
 from datetime import datetime
@@ -573,16 +574,6 @@ class ReportGenerator:
 
             return []
 
-        chart_folder = os.path.join(
-            self.reports_folder,
-            "temp_charts"
-        )
-
-        os.makedirs(
-            chart_folder,
-            exist_ok=True
-        )
-
         x = list(
             range(
                 len(history)
@@ -620,10 +611,7 @@ class ReportGenerator:
 
         # ================= ATTENTION =================
 
-        attention_path = os.path.join(
-            chart_folder,
-            "attention.png"
-        )
+        attention_path = BytesIO()
 
         plt.figure(
             figsize=(8, 4)
@@ -661,7 +649,7 @@ class ReportGenerator:
 
         plt.savefig(
             attention_path,
-            dpi=150
+            format="png", dpi=150
         )
 
         plt.close()
@@ -672,10 +660,7 @@ class ReportGenerator:
 
         # ================= EAR =================
 
-        ear_path = os.path.join(
-            chart_folder,
-            "ear.png"
-        )
+        ear_path = BytesIO()
 
         plt.figure(
             figsize=(8, 4)
@@ -708,7 +693,7 @@ class ReportGenerator:
 
         plt.savefig(
             ear_path,
-            dpi=150
+            format="png", dpi=150
         )
 
         plt.close()
@@ -719,10 +704,7 @@ class ReportGenerator:
 
         # ================= FATIGUE =================
 
-        fatigue_path = os.path.join(
-            chart_folder,
-            "fatigue.png"
-        )
+        fatigue_path = BytesIO()
 
         plt.figure(
             figsize=(8, 4)
@@ -760,7 +742,7 @@ class ReportGenerator:
 
         plt.savefig(
             fatigue_path,
-            dpi=150
+            format="png", dpi=150
         )
 
         plt.close()
