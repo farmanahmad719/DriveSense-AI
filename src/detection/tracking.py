@@ -58,7 +58,8 @@ def visible_features(frame, face):
 class Calibration:
     """Use a stable near-frontal window. Never transform the model's raw inputs."""
 
-    def __init__(self):
+    def __init__(self, max_yaw=22):
+        self.max_yaw = max_yaw
         self.samples = deque(maxlen=24)
         self.offset = None
         self.eye_threshold = None
@@ -71,13 +72,20 @@ class Calibration:
     def update(self, pose, ear):
         pitch, yaw, roll = pose
         if self.offset is None:
-            if abs(pitch) <= 15 and abs(yaw) <= 18 and abs(roll) <= 20 and 0.21 <= ear <= 0.45:
+            if abs(pitch) <= 15 and abs(yaw) <= self.max_yaw and abs(roll) <= 20 and 0.21 <= ear <= 0.45:
                 self.samples.append((pitch, yaw, ear))
                 if len(self.samples) == self.samples.maxlen:
                     p, y, eyes = zip(*self.samples)
-                    if max(p)-min(p) <= 8 and max(y)-min(y) <= 8 and max(eyes)-min(eyes) <= 0.08:
-                        self.offset = (max(-6, min(6, median(p))), max(-8, min(8, median(y))))
-                        self.eye_threshold = max(0.18, min(0.25, median(eyes) * 0.75))
+                    # Allow two isolated landmark outliers in the near-forward window.
+                    center = (median(p), median(y), median(eyes))
+                    stable = sum(
+                        abs(a - center[0]) <= 4 and abs(b - center[1]) <= 4
+                        and abs(c - center[2]) <= 0.04
+                        for a, b, c in self.samples
+                    )
+                    if stable >= 22:
+                        self.offset = (max(-6, min(6, center[0])), max(-8, min(8, center[1])))
+                        self.eye_threshold = max(0.18, min(0.25, center[2] * 0.75))
             else:
                 self.samples.clear()
 

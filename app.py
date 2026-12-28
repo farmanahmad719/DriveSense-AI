@@ -40,7 +40,7 @@ def main():
         return
     camera = CameraManager()
     detector = FaceDetector()
-    calibration = Calibration()
+    calibration = Calibration(max_yaw=14)
     blink_detector = BlinkDetector()
     drowsiness_detector = DrowsinessDetector()
     alarm = AlarmManager()

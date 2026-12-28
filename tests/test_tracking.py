@@ -24,6 +24,18 @@ class TrackingTests(unittest.TestCase):
         c.interrupted()
         self.assertEqual(c.update((0, 45, 0), 0.24), (-6, 53))
 
+    def test_camera_offset_with_jitter(self):
+        c = Calibration()
+        for _ in range(24):
+            c.update((3, 26, 0), 0.32)
+        self.assertIsNone(c.offset)
+        for i in range(24):
+            c.update((3, 10 if i in (2, 15) else 20, 0), 0.32)
+        self.assertEqual(c.offset, (3, 8))
+        for _ in range(3):
+            _, corrected = c.update((3, 40, 0), 0.32)
+        self.assertGreater(corrected, 25)
+
     def test_distraction_requires_continuous_observations(self):
         detector = DistractionDetector()
         self.assertFalse(detector.update("LEFT", 0))
