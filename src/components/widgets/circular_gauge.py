@@ -44,11 +44,6 @@ class CircularGauge(ctk.CTkCanvas):
             width=15
         )
 
-        if self.value is None:
-            self.create_text(self.center, self.center, text="—", fill="#9CA3AF",
-                             font=("Segoe UI", 24, "bold"))
-            return
-
         # Progress ring
         angle = (self.value / 100) * 360
 
@@ -92,19 +87,7 @@ class CircularGauge(ctk.CTkCanvas):
         )
 
     def set_value(self, target):
-        if target is None:
-            if getattr(self, "animation", None) is not None:
-                self.after_cancel(self.animation)
-                self.animation = None
-            if self.value is not None:
-                self.value = None
-                self.draw_gauge()
-            return
         self.target = round(target)
-        if self.value is None:
-            self.value = self.target
-            self.draw_gauge()
-            return
         if getattr(self, "animation", None) is None:
             self.animate()
 

@@ -59,8 +59,5 @@ class GaugeCard(ctk.CTkFrame):
             pady=(0,15)
         )
     def update_value(self, value):
-        if (self.gauge.value is None) != (value is None):
-            self.live.configure(text="Unavailable" if value is None else "● LIVE",
-                                text_color="#9CA3AF" if value is None else ACCENT)
 
         self.gauge.set_value(value)    

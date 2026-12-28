@@ -15,8 +15,16 @@ from src.detection.phone_detector import PhoneDetector
 from src.ml.feature_collector import FeatureCollector
 from src.ml.driver_risk_model import DriverRiskModel
 from src.alerts.alarm import AlarmManager
-from src.detection.tracking import Calibration
-
+from src.utils.eye_utils import (
+    LEFT_EYE,
+    RIGHT_EYE,
+    get_eye_landmarks,
+    get_mouth_landmarks,
+    landmarks_to_pixels,
+    calculate_ear,
+    calculate_mar,
+    draw_eye_points,
+)
 
 class DetectionEngine:
 
@@ -27,7 +35,6 @@ class DetectionEngine:
 
         self.settings_manager = settings_manager
         self.camera = CameraManager()
-        self.calibration = Calibration()
         self.face_detector = FaceDetector()
         self.blink_detector = BlinkDetector()
         self.drowsiness_detector = DrowsinessDetector()
@@ -52,22 +59,8 @@ class DetectionEngine:
 
         self.camera.open_camera(source)
         self.alarm.stop_alarm()
-        self.calibration = Calibration()
-        self.reset_tracking()
-        self.drowsiness_detector = DrowsinessDetector()
-        self.face_detector.face_mesh.reset()
-        self.phone_detector.reset()
-
-    def reset_tracking(self):
-        self.calibration.interrupted()
+        self.phone_detector.detected_frames = 0
         self.ml_prediction_history.clear()
-        self.distraction_detector.reset()
-        self.blink_detector.frame_counter = 0
-        self.drowsiness_detector.closed_eye_frames = 0
-        self.drowsiness_detector.is_drowsy = False
-        self.yawn_detector.open_mouth_frames = 0
-        self.yawn_detector.is_yawning = False
-        self.previous_drowsy = self.previous_distracted = False
 
     def stop(self):
 
@@ -95,17 +88,21 @@ class DetectionEngine:
 
         result = DetectionResult(frame=frame)
 
-        phone_result = self.phone_detector.scheduled_detect(frame)
-        result.phone_checked = phone_result is not None
-        if result.phone_checked:
-            result.phone_detected = phone_result["detected"]
-            result.phone_confidence = phone_result["confidence"]
-            result.phone_bbox = phone_result["bbox"]
+        phone_result = (
+            self.phone_detector.detect(frame)
+        )
 
-        results = self.face_detector.detect_faces(frame)
-        result.mesh_visible = bool(results.multi_face_landmarks)
-        features, result.tracking = self.face_detector.measure(results, self.head_pose)
-        result.low_light = self.face_detector.low_light
+        result.phone_detected = (
+            phone_result["detected"]
+        )
+
+        result.phone_confidence = (
+            phone_result["confidence"]
+        )
+
+        result.phone_bbox = (
+            phone_result["bbox"]
+        )
         if result.phone_detected:
 
             x1, y1, x2, y2 = (
@@ -130,10 +127,10 @@ class DetectionEngine:
                 2
             )
 
-        if features is None:
-            # A turn can hide an eye while the current face mesh is still valid.
-            result.frame = self.draw_landmarks(frame, results)
-            self.reset_tracking()
+        results = self.face_detector.detect_faces(frame)
+
+        if not results.multi_face_landmarks:
+            self.ml_prediction_history.clear()
             result.yawn_count = self.yawn_detector.total_yawns
             result.blink_count = self.blink_detector.total_blinks
             if result.phone_detected:
@@ -143,15 +140,20 @@ class DetectionEngine:
             return True, result
 
         result.face_detected = True
-        _, ear, mar, pose = features
-        result.pitch, result.yaw, result.roll = pose
-        pitch, yaw = self.calibration.update(pose, ear)
-        result.direction = self.get_head_direction(pitch, yaw)
-        result.calibrated = self.calibration.offset is not None
-        if result.calibrated:
-            result.tracking = "Calibrated"
-            self.drowsiness_detector.ear_threshold = self.calibration.eye_threshold
-        result.ear_threshold = self.drowsiness_detector.ear_threshold
+
+        face_landmarks = results.multi_face_landmarks[0]
+
+        left_eye_pixels, right_eye_pixels, mouth_pixels = self._extract_landmarks(
+            face_landmarks,
+            frame,
+        )
+
+        ear, mar = self._calculate_metrics(
+            left_eye_pixels,
+            right_eye_pixels,
+            mouth_pixels,
+        )
+
         result.ear = ear
         result.mar = mar
 
@@ -174,9 +176,30 @@ class DetectionEngine:
             result.yawn_count,
         )
 
+        # Head Pose
+        pose = self.head_pose.estimate_pose(
+            frame,
+            face_landmarks,
+        )
+
+        if pose is not None:
+
+            result.pitch, result.yaw, result.roll = pose
+
+            result.direction = self.get_head_direction(
+                result.pitch,
+                result.yaw,
+            )
+        else:
+
+            result.pitch = 0.0
+            result.yaw = 0.0
+            result.roll = 0.0
+            result.direction = "FORWARD"
+
         # Distraction
         result.is_distracted = self.distraction_detector.update(
-            result.direction, self.camera.video_time()
+            result.direction
         )
         # ================= SCREENSHOTS =================
 
@@ -210,6 +233,11 @@ class DetectionEngine:
         else:
 
             self.alarm.stop_alarm()
+
+        # Draw Eye Points
+        frame = draw_eye_points(frame, left_eye_pixels)
+        frame = draw_eye_points(frame, right_eye_pixels)
+        frame = draw_eye_points(frame, mouth_pixels)
 
         # Draw Face Mesh
         frame = self.draw_landmarks(
@@ -268,3 +296,35 @@ class DetectionEngine:
             return "DOWN"
 
         return "FORWARD"
+
+    def _extract_landmarks(self, face_landmarks, frame):
+
+        h, w, _ = frame.shape
+
+        left_eye = get_eye_landmarks(face_landmarks, LEFT_EYE)
+        right_eye = get_eye_landmarks(face_landmarks, RIGHT_EYE)
+        mouth = get_mouth_landmarks(face_landmarks)
+
+        left_eye_pixels = landmarks_to_pixels(left_eye, w, h)
+        right_eye_pixels = landmarks_to_pixels(right_eye, w, h)
+        mouth_pixels = landmarks_to_pixels(mouth, w, h)
+
+        return (
+            left_eye_pixels,
+            right_eye_pixels,
+            mouth_pixels,
+        )
+    def _calculate_metrics(
+            self,
+            left_eye_pixels,
+            right_eye_pixels,
+            mouth_pixels,
+    ):
+
+        left_ear = calculate_ear(left_eye_pixels)
+        right_ear = calculate_ear(right_eye_pixels)
+
+        ear = (left_ear + right_ear) / 2
+        mar = calculate_mar(mouth_pixels)
+
+        return ear, mar

@@ -374,64 +374,31 @@ For the separate OpenCV console monitor, run `.\venv\Scripts\python.exe app.py`.
 - For mixer initialization errors, enable a working Windows playback device. Test Alarm plays for up to one second.
 - From an interactive desktop with the weights installed, run `.\venv\Scripts\python.exe -m unittest discover -s tests -v`. The tests use the bundled demo and temporary clips derived from `phone_test_frame.jpg`, open windows and verify inference, navigation and exports. They do not validate camera hardware, audible output or detection accuracy.
 
-### Tracking and calibration
-
-Start with the camera steady, both eyes visible and your head facing naturally forward. The camera status shows **Tracking** while the default thresholds apply. After 24 stable, near-forward samples with open eyes, **Calibrated** means the monitor has applied a bounded pose offset and personalized eye-closure threshold. Opening a new source restarts calibration. The classifier still receives the original measured ratios, pose and counters.
-
-| Status | Meaning and action |
-|---|---|
-| Low light | The face detector is trying brightness and local contrast correction. Add diffuse lighting if the image is noisy. |
-| No face | Move into view and check camera placement. |
-| Check visibility | Check for glare, blocked eyes or a cropped face. |
-| Pose unavailable | Return to a near-forward position and adjust the camera angle. |
-| Offline | The video has ended or the capture is unavailable. Choose another input. |
-
-When tracking is unavailable, the dashboard clears live facial scores and excludes those frames from history. Phone checks remain independent. The status labels reflect visibility checks. The dashboard averages the last eight probabilities for the same displayed ML class and shows the median of up to five recent eye ratios. Both windows clear on tracking loss. The confidence average restarts on class changes. After a gap, facial readings return after three consecutive valid frames or immediately for a drowsiness or distraction alert. These display filters do not change alarms, predictions or report samples.
-
-### Performance checks
-
-Run `.\venv\Scripts\python.exe -m tests.benchmark_monitoring --cycles 3` to test the bundled clip. Each cycle excludes the first 10 frames and measures the remaining 110. The command reports engine throughput, CPU time per frame across cores, usable face frames, YOLO calls and process memory. It disables sound and screenshots. Dashboard FPS includes display processing and may be lower.
-
-The dashboard processes one frame at a time on a worker and updates widgets on the UI thread. The phone detector can skip one nearly unchanged frame when the last inference exceeded 33 ms and began less than 150 ms ago. A candidate or significant scene change triggers a check. Video distraction timers use playback timestamps derived from the frame count and source FPS.
-
-### Measured changes on Windows
-
-These are engine measurements on one machine with Python 3.12.4, the same weights and the same static demo. The baseline was `f7991a4`. Three separate playback cycles per revision used 10 warm-up frames and 110 measured frames each. Values below are medians. CPU time sums work across cores. Memory is the process working set at the end of a cycle.
-
-| Metric | Baseline | Updated |
-|---|---:|---:|
-| Throughput, frames/s | 11.32 | 20.82 |
-| CPU milliseconds per frame | 701.3 | 381.5 |
-| YOLO calls per 110 frames | 110 | 62 |
-| Usable face samples per 110 frames | 110 | 110 |
-| Working set, MiB | 575.0 | 578.1 |
-
-Throughput varied from 11.07 to 12.55 FPS before and 19.63 to 23.23 FPS after in this comparison. The static clip favors quiet-frame skipping. The gain may be smaller on moving footage. An earlier development run processed 2,400 frames over 20 open/play/close cycles with no failed reads.
-
-FaceMesh returned landmarks at 9 of 11 simulated brightness levels, up from 7 on the same image. At 3% pixel intensity the visibility check rejected the recovered landmarks. At 1% and on black input there was no mesh. On a separate 22-second webcam run, 23 frames used default thresholds, 277 used calibrated thresholds and 130 failed visibility checks. No ground-truth annotations were available to measure false alerts or driving accuracy.
-
 ## ⚠️ Current Limitations
 
-- Dim images can still lose details. A visible-light camera cannot recover a face in total darkness.
-- Glare, facial accessories and occlusion may invalidate landmarks or pass the checks undetected. This system does not identify glasses.
-- Extreme head turns may interrupt tracking. Calibration can compensate for small mounting offsets only.
-- Frame-based eye closure and yawn timing vary with throughput. Adaptive phone sampling can delay the first observation by one frame.
-- Static-clip tests do not establish accuracy during driving, across drivers or under different lighting.
+The current prototype may be affected by:
+
+Low-light conditions
+Face occlusion
+Extreme head rotation
+Camera position and angle
+Glasses or facial accessories
+Limited system hardware
 
 This project is an academic prototype and is not a replacement for certified vehicle safety systems.
 
 ## 🚀 Future Improvements
 
-- Night-time monitoring using infrared cameras
-- Validation under varied night-time lighting and glare
-- Mobile application integration
-- Cloud-based monitoring
-- GPS-based safety tracking
-- Driver identification
-- Vehicle-system integration
-- Embedded-device deployment
-- Further model optimisation for low-power hardware
-- Testing with larger and more diverse datasets
+-Night-time monitoring using infrared cameras
+-Improved detection under low-light conditions
+-Mobile application integration
+-Cloud-based monitoring
+-GPS-based safety tracking
+-Driver identification
+-Vehicle-system integration
+-Embedded-device deployment
+-Improved model optimisation
+-Testing with larger and more diverse datasets
 
 
 ## 👥 Team Contributions

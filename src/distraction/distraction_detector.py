@@ -1,29 +1,41 @@
 import time
 
-import config
-
 
 class DistractionDetector:
 
-    def __init__(self):
-        self.reset()
+    def __init__(self, threshold=2.0):
 
-    def reset(self):
+        self.threshold = threshold
         self.start_time = None
-        self.direction = None
         self.is_distracted = False
 
-    def update(self, direction, now=None):
-        if direction not in ("LEFT", "RIGHT", "UP", "DOWN"):
-            self.reset()
-            return False
+    def update(self, direction):
 
-        now = time.monotonic() if now is None else now
-        if direction != self.direction:
-            self.start_time = now
-            self.direction = direction
+        allowed_directions = ["LEFT", "RIGHT"]
 
-        threshold = (config.DISTRACTION_LEFT_RIGHT_TIME if direction in ("LEFT", "RIGHT")
-                     else config.DISTRACTION_UP_DOWN_TIME)
-        self.is_distracted = now - self.start_time >= threshold
+        if direction == "FORWARD":
+
+            self.start_time = None
+            self.is_distracted = False
+
+        elif direction in allowed_directions:
+
+            if self.start_time is None:
+                self.start_time = time.time()
+
+            elapsed = time.time() - self.start_time
+
+            if elapsed >= 3.0:
+                self.is_distracted = True
+
+        elif direction in ["DOWN", "UP"]:
+
+            if self.start_time is None:
+                self.start_time = time.time()
+
+            elapsed = time.time() - self.start_time
+
+            if elapsed >= 1.5:
+                self.is_distracted = True
+
         return self.is_distracted

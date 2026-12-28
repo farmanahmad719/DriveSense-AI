@@ -15,9 +15,17 @@ from src.reports.report_generator import ReportGenerator
 from src.logger.session_logger import SessionLogger
 from src.utils.video_writer import VideoWriterManager
 from src.utils.screenshot_manager import ScreenshotManager
-from src.detection.tracking import Calibration
-
-
+from src.utils.eye_utils import (
+    LEFT_EYE,
+    RIGHT_EYE,
+    MOUTH,
+    get_eye_landmarks,
+    get_mouth_landmarks,
+    landmarks_to_pixels,
+    draw_eye_points,
+    calculate_ear,
+    calculate_mar,
+)
 def main():
     print("\n========== DriveSense AI ==========")
     print("1. Live Camera")
@@ -39,7 +47,6 @@ def main():
         return
     camera = CameraManager()
     detector = FaceDetector()
-    calibration = Calibration(max_yaw=14)
     blink_detector = BlinkDetector()
     drowsiness_detector = DrowsinessDetector()
     alarm = AlarmManager()
@@ -84,14 +91,31 @@ def main():
             break
         results = detector.detect_faces(frame)
 
-        features, tracking = detector.measure(results, head_pose_estimator)
-        if features is not None:
-            _, ear, mar, pose = features
-            pitch, yaw = calibration.update(pose, ear)
-            roll = pose[2]
-            if calibration.eye_threshold is not None:
-                drowsiness_detector.ear_threshold = calibration.eye_threshold
-                tracking = "Calibrated"
+        if results.multi_face_landmarks:
+
+            face_landmarks = results.multi_face_landmarks[0]
+
+            h, w, _ = frame.shape
+
+            left_eye = get_eye_landmarks(face_landmarks, LEFT_EYE)
+            right_eye = get_eye_landmarks(face_landmarks, RIGHT_EYE)
+            mouth = get_mouth_landmarks(face_landmarks)
+
+            left_eye_pixels = landmarks_to_pixels(left_eye, w, h)
+            right_eye_pixels = landmarks_to_pixels(right_eye, w, h)
+            mouth_pixels = landmarks_to_pixels(mouth, w, h)
+
+            left_ear = calculate_ear(left_eye_pixels)
+            right_ear = calculate_ear(right_eye_pixels)
+            mar = calculate_mar(mouth_pixels)
+
+            ear = (left_ear + right_ear) / 2
+            pose = head_pose_estimator.estimate_pose(frame, face_landmarks)
+
+            if pose is not None:
+               pitch, yaw, roll = pose
+            else:
+                pitch, yaw, roll = 0.0, 0.0, 0.0
             direction = "FORWARD"
 
             if yaw < -15:
@@ -105,7 +129,7 @@ def main():
 
             elif pitch > 15:
                 direction = "DOWN"
-            is_distracted = distraction_detector.update(direction, camera.video_time())
+            is_distracted = distraction_detector.update(direction)   
             if is_distracted and not previous_distracted:
                 logger.log(
                     "DISTRACTION",
@@ -150,23 +174,18 @@ def main():
             else:
                 alarm.stop_alarm()
 
+            frame = draw_eye_points(frame, left_eye_pixels)
+            frame = draw_eye_points(frame, right_eye_pixels)
+            frame = draw_eye_points(frame, mouth_pixels)
+            frame = detector.draw_landmarks(frame, results)
+
         else:
 
             alarm.stop_alarm()
-            calibration.interrupted()
-            distraction_detector.reset()
-            blink_detector.frame_counter = 0
-            drowsiness_detector.closed_eye_frames = 0
-            drowsiness_detector.is_drowsy = False
-            yawn_detector.open_mouth_frames = 0
-            yawn_detector.is_yawning = False
-            previous_drowsy = previous_distracted = False
             is_drowsy = is_distracted = False
             ear = mar = pitch = yaw = roll = 0.0
             score = direction = "N/A"
 
-        # Render current landmarks independently of eye and pose validity.
-        frame = detector.draw_landmarks(frame, results)
         current_time = time.perf_counter()
         fps = 1 / max(current_time - previous_time, 1e-6)
         previous_time = current_time
@@ -213,8 +232,8 @@ def main():
 
         status = "DROWSY" if is_drowsy else "ALERT"
 
-        if features is None:
-            status = tracking.upper()
+        if not results.multi_face_landmarks:
+            status = "NO FACE"
 
         color = (0, 0, 255) if is_drowsy else (0, 255, 0)
 
@@ -330,10 +349,6 @@ def main():
                 3,
             )
             
-        if detector.low_light:
-            tracking += " | Low light"
-        cv2.putText(frame, tracking, (20, 60), cv2.FONT_HERSHEY_SIMPLEX,
-                    0.55, (0, 220, 255), 1)
         video_writer.write(frame)
         cv2.imshow("DriveSense AI", frame)
 

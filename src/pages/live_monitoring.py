@@ -118,10 +118,9 @@ class LiveMonitoringPage(ctk.CTkFrame):
     def update_detection_result(self, result):
 
         self.camera.update_frame(
-            result.frame, self.dashboard.processed_fps
+            result.frame, self.dashboard.engine.get_fps()
         )
 
-        self.camera.update_tracking(result)
         self.driver.update_data(
             result
         )

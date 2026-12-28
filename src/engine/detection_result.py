@@ -7,7 +7,6 @@ class DetectionResult:
     frame: any
 
     face_detected: bool = False
-    mesh_visible: bool = False
 
     ear: float = 0.0
 
@@ -19,11 +18,7 @@ class DetectionResult:
 
     roll: float = 0.0
 
-    direction: str = "UNKNOWN"
-    tracking: str = "No face"
-    low_light: bool = False
-    calibrated: bool = False
-    ear_threshold: float = 0.25
+    direction: str = "FORWARD"
 
     blink_count: int = 0
 
@@ -35,7 +30,6 @@ class DetectionResult:
 
     is_distracted: bool = False
     
-    phone_checked: bool = True
     phone_detected: bool = False
 
     phone_confidence: float = 0.0

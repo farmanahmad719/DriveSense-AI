@@ -55,13 +55,7 @@ class RightPanel(ctk.CTkFrame):
 
     def update_data(self, result, fps):
 
-        if not result.face_detected:
-            for gauge in self.gauges.winfo_children():
-                gauge.update_value(None)
-            self.metrics.update_values("-", "-", fps, result.tracking)
-            return
-
-        # ---------------- Attention ----------------
+    # ---------------- Attention ----------------
 
         attention = max(
             0,
@@ -99,7 +93,7 @@ class RightPanel(ctk.CTkFrame):
             result.yawn_count,
             result.direction,
             fps,
-            "Low light" if result.low_light else result.tracking
+            "Online"
         )
         self.graph.update_data(
             result

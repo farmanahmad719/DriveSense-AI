@@ -15,16 +15,9 @@ class CameraManager:
 
         self.release_camera()
         self.cap = cap
-        self.recorded = isinstance(source, str)
 
     def read_frame(self):
         return self.cap.read() if self.cap is not None else (False, None)
-
-    def video_time(self):
-        # File-based alerts should not depend on the computer's processing speed.
-        if self.recorded:
-            return (self.cap.get(cv2.CAP_PROP_POS_FRAMES) - 1) / self.get_fps()
-        return None
 
     def get_width(self):
         return int(self.cap.get(cv2.CAP_PROP_FRAME_WIDTH))
@@ -36,7 +29,7 @@ class CameraManager:
 
         fps = self.cap.get(cv2.CAP_PROP_FPS)
 
-        if not 0 < fps < 1000:
+        if fps == 0:
             fps = 30
 
         return fps

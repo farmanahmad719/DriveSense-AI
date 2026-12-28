@@ -31,7 +31,7 @@ class DriverCard(ctk.CTkFrame):
         self.status_label = ctk.CTkLabel(
             self,
             text="UNKNOWN",
-            text_color=TEXT_SECONDARY,
+            text_color=ACCENT,
             font=("Segoe UI", 28, "bold")
         )
 
@@ -39,7 +39,6 @@ class DriverCard(ctk.CTkFrame):
 
         self.current_status = "UNKNOWN"
         self.blink_on = True
-        self.blink_job = None
 
     # =======================================
 
@@ -47,10 +46,6 @@ class DriverCard(ctk.CTkFrame):
 
         if self.current_status == status.upper():
             return
-        if self.blink_job is not None:
-            self.after_cancel(self.blink_job)
-            self.blink_job = None
-            self.blink_on = True
         self.current_status = status.upper()
         if self.current_status == "UNKNOWN":
             self.status_label.configure(text="UNKNOWN", text_color=TEXT_SECONDARY)
@@ -126,7 +121,7 @@ class DriverCard(ctk.CTkFrame):
 
         self.blink_on = not self.blink_on
 
-        self.blink_job = self.after(
+        self.after(
             500,
             self.blink_status
         )

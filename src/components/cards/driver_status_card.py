@@ -1,6 +1,5 @@
 import customtkinter as ctk
 from theme import *
-import time
 
 class DriverStatusCard(ctk.CTkFrame):
 
@@ -34,7 +33,6 @@ class DriverStatusCard(ctk.CTkFrame):
 
         self.status_label.pack(pady=(15, 15))
 
-        self.started = time.monotonic()
         self.blink = True
         self.animate_status()
 
@@ -48,8 +46,13 @@ class DriverStatusCard(ctk.CTkFrame):
         self.metric_labels = {}
         # ---------------- Live Metrics ----------------
 
-        for name in ("Attention", "Fatigue", "Eyes", "Head", "Blinks", "Yawns", "Phone"):
-            self.add_row(name, "-")
+        self.add_row("Attention", "95%")
+        self.add_row("Fatigue", "12%")
+        self.add_row("Eyes", "OPEN")
+        self.add_row("Head", "FORWARD")
+        self.add_row("Blinks", "23")
+        self.add_row("Yawns", "2")
+        self.add_row("Phone", "NOT DETECTED")
         # ---------------- Divider ----------------
 
         ctk.CTkFrame(
@@ -75,7 +78,7 @@ class DriverStatusCard(ctk.CTkFrame):
 
         self.session_label = ctk.CTkLabel(
             bottom,
-            text="00:00:00",
+            text="00:08:31",
             font=("Segoe UI", 13, "bold")
         )
 
@@ -137,8 +140,9 @@ class DriverStatusCard(ctk.CTkFrame):
 
         else:
 
+            # AWAKE stays solid green
             self.status_label.configure(
-                text_color=ACCENT if status == "AWAKE" else TEXT_SECONDARY
+                text_color="#00E676"
             )
 
             self.blink = True
@@ -178,16 +182,11 @@ class DriverStatusCard(ctk.CTkFrame):
 
     # ---------------- Status ----------------
 
-        elapsed = int(time.monotonic() - self.started)
-        self.session_label.configure(text=f"{elapsed//3600:02}:{elapsed//60%60:02}:{elapsed%60:02}")
-        phone = "DETECTED" if result.phone_detected else "NOT DETECTED"
-        if not result.phone_checked:
-            phone = "-" if result.tracking == "Offline" else self.metric_labels["Phone"].cget("text")
         if not result.face_detected:
             self.set_status("UNKNOWN")
             for label in self.metric_labels.values():
                 label.configure(text="-")
-            self.metric_labels["Phone"].configure(text=phone)
+            self.metric_labels["Phone"].configure(text="DETECTED" if result.phone_detected else "NOT DETECTED")
             return
 
         if result.is_drowsy:
@@ -224,7 +223,7 @@ class DriverStatusCard(ctk.CTkFrame):
 
         # ---------------- Eyes ----------------
 
-        eyes = "CLOSED" if result.ear < result.ear_threshold else "OPEN"
+        eyes = "CLOSED" if result.is_drowsy else "OPEN"
 
         self.metric_labels["Eyes"].configure(
             text=eyes
@@ -249,6 +248,12 @@ class DriverStatusCard(ctk.CTkFrame):
         )
         # ---------------- Phone ----------------
 
+        phone_status = (
+            "DETECTED"
+            if result.phone_detected
+            else "NOT DETECTED"
+        )
+
         self.metric_labels["Phone"].configure(
-            text=phone
+            text=phone_status
         )
