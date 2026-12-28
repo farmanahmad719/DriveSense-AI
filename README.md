@@ -348,7 +348,7 @@ py -3.12 -m venv venv
 .\venv\Scripts\python.exe -m pip check
 ```
 
-For an existing environment, skip creation. Choose `venv\Scripts\python.exe` in **Python → Select Interpreter**. The explicit commands work without activating PowerShell scripts.
+If you already have a working environment, keep it intact. To test a fresh installation alongside it, create a separate folder with `py -3.12 -m venv .venv` and use `.venv\Scripts\python.exe` for the remaining commands. Choose `venv\Scripts\python.exe` in **Python → Select Interpreter**. The explicit commands work without activating PowerShell scripts.
 
 ### Required files
 
@@ -370,7 +370,7 @@ For the separate OpenCV console monitor, run `.\venv\Scripts\python.exe app.py`.
 
 ### Troubleshooting and smoke tests
 
-- For a missing `mediapipe.solutions` or import failure, verify the selected interpreter and reinstall the requirements in a clean Python 3.12 environment. FaceMesh uses MediaPipe 0.10.14.
+- For a missing `mediapipe.solutions` or import failure, verify the selected interpreter and reinstall the requirements in a clean Python 3.12 environment. The Windows setup uses MediaPipe 0.10.21 for FaceMesh with NumPy 1.26.4, SciPy 1.16.3 and OpenCV 4.11. Install these together from the requirements file.
 - For mixer initialization errors, enable a working Windows playback device. Test Alarm plays for up to one second.
 - From an interactive desktop with the weights installed, run `.\venv\Scripts\python.exe -m unittest discover -s tests -v`. The tests use the bundled demo and temporary clips derived from `phone_test_frame.jpg`, open windows and verify inference, navigation and exports. They do not validate camera hardware, audible output or detection accuracy.
 
