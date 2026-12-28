@@ -338,26 +338,41 @@ DriveSense-AI/
 
 ## ⚙️ Installation
 
-1. Clone the repository 
-git clone YOUR_REPOSITORY_URL
-2. Open the project folder 
-cd DriveSense-AI
-3. Create a virtual environment 
-python -m venv venv
-4. Activate the virtual environment 
-   
-Windows:
+### Windows 11 and VS Code
 
-venv\Scripts\activate
+Use 64-bit Python 3.12 with Tcl/Tk and pip. The tested interpreter was Python 3.12.4. Open the repository root in VS Code and use its PowerShell terminal. For a new environment, run
 
-5. Install dependencies 
-pip install -r requirements.txt
+```powershell
+py -3.12 -m venv venv
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
+.\venv\Scripts\python.exe -m pip check
+```
+
+For an existing environment, skip creation. Choose `venv\Scripts\python.exe` in **Python → Select Interpreter**. The explicit commands work without activating PowerShell scripts.
+
+### Required files
+
+- Keep the tracked `src/ml/models/driver_risk_model.pkl` and `assets/alarm.wav`. Only load trusted model files. No training step is required.
+- Place the original YOLOv8n weights at `assets/models/yolov8n.pt`. Existing installations can also use `..\assets\models\yolov8n.pt`. These weights are outside version control. Supply them before offline use.
+- No environment file, API key, Node.js, web server or separate database service is required. The desktop dashboard runs the detection engine in the same Python process.
 
 ## ▶️ Run the Project
 
-To start the dashboard:
+From the repository root, start the dashboard with
 
-python dashboard_app.py
+```powershell
+.\venv\Scripts\python.exe dashboard_app.py
+```
+
+The dashboard tries the camera ID saved in Settings. If it fails, dismiss the warning and open **Live Monitoring**. Select a readable recorded video or retry **Live Camera** after checking Windows camera permissions, closing other camera apps and saving the correct ID. The tracked `videos/demo.mp4` is empty. Use your own clip with a visible face. **Generate Report** saves a PDF in `reports` once face samples exist.
+
+For the separate OpenCV console monitor, run `.\venv\Scripts\python.exe app.py`. Choose 1 for camera 0 or 2 for a video and enter the path without quotation marks. Press Q in the preview to finish. Check `outputs` for video, `logs` for CSV and `reports` for the PDF. Treat recordings and alert screenshots as private.
+
+### Troubleshooting and smoke tests
+
+- For a missing `mediapipe.solutions` or import failure, verify the selected interpreter and reinstall the requirements in a clean Python 3.12 environment. FaceMesh uses MediaPipe 0.10.14.
+- For mixer initialization errors, enable a working Windows playback device. Test Alarm plays for up to one second.
+- From an interactive desktop with the weights installed, run `.\venv\Scripts\python.exe -m unittest discover -s tests -v`. The tests use temporary video clips derived from `phone_test_frame.jpg`, open windows and verify inference, navigation and exports. They do not validate camera hardware, audible output or detection accuracy.
 
 ## ⚠️ Current Limitations
 
