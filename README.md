@@ -11,51 +11,34 @@ The system uses OpenCV for video processing and MediaPipe Face Mesh for facial l
 When unsafe behaviour is detected, the system updates the dashboard, generates alerts, triggers an audio warning, and records session information for analysis and reporting.
 
 
-## ✨ Key Features:
+## ✨ Key Features
 
--👁️ Real-time face and facial landmark detection
--😴 Driver drowsiness detection
--👀 Eye blink detection and blink counting
--🥱 Yawn detection and yawn counting
--🧭 Head-pose-based distraction detection
--📊 Real-time attention score
--📈 Fatigue monitoring
--🔊 Audio alarm for critical events
--🚨 Alert history with severity levels
--📉 Real-time analytics and monitoring dashboard
--📄 Session report generation
--🎥 Support for live camera and recorded video input
+- 👁️ Real-time face and facial landmark detection
+- 😴 Driver drowsiness detection
+- 👀 Eye blink detection and blink counting
+- 🥱 Yawn detection and yawn counting
+- 🧭 Head-pose-based distraction detection
+- Mobile phone detection with YOLOv8n
+- 📊 Real-time attention score
+- 📈 Fatigue monitoring
+- 🔊 Audio alarm for critical events
+- 🚨 Alert history with severity levels
+- 📉 Real-time analytics and monitoring dashboard
+- 📄 Session report generation
+- 🎥 Support for live camera and recorded video input
 
 ## 🧠 How It Works
 
 ```
-Camera / Recorded Video
-            │
-            ▼
-        OpenCV
-            │
-            ▼
-MediaPipe Face Mesh
-            │
-            ▼
-Facial Landmarks
-            │
-            ▼
-Feature Extraction
-(EAR, MAR, Head Pose)
-            │
-            ▼
-Detection Engine
-            │
-            ▼
-Driver Monitoring Result
-            │
-     ┌──────┼──────┐
-     ▼      ▼      ▼
-Dashboard  Alerts  Reports
+Camera or recorded video
+  OpenCV reads each frame
+    |-- MediaPipe Face Mesh -> EAR, MAR and head pose -> event detectors
+    |                        -> facial metrics and counts -> risk model
+    |-- YOLOv8n -> phone detection
+  Detection engine -> dashboard, alerts and session reports
 ```
 
-## 🔍 Detection Modules
+## Detection Modules
 
 ### 👁️ Blink Detection
 
@@ -71,90 +54,78 @@ If the driver's eyes remain closed below the configured EAR threshold for a spec
 
 **When drowsiness is detected:**
 
--The driver status is updated
--A warning is displayed on the dashboard
--An audio alarm is triggered
--A critical alert is recorded
+- The driver status is updated
+- A warning is displayed on the dashboard
+- An audio alarm is triggered
+- A critical alert is recorded
 
 ### 🥱 Yawn Detection
 
 The system calculates the Mouth Aspect Ratio (MAR) using facial mouth landmarks.
 
-When the mouth opening exceeds the configured threshold, a yawn is detected and the yawn count is updated.
+The detector counts one yawn when MAR stays above its threshold for the required number of consecutive frames. MAR must return to or below the threshold before another yawn can count.
 
 ### 🧭 Distraction Detection
 
-DriveSense AI uses facial landmarks and head-pose estimation to determine whether the driver is looking away from the road.
+The detector uses head orientation as a proxy for attention. Looking left or right triggers a warning after 3 seconds. Looking up or down triggers one after 1.5 seconds. Facing forward resets the timer. The timer uses elapsed processing time, so results on recorded video can vary with playback speed.
 
-If the driver's head remains turned away for longer than the configured duration, the system generates a distraction warning.
+### Phone detection
 
-### 📊 Attention Score
+YOLOv8n checks the entire frame for a cell phone using `PHONE_CONFIDENCE` in `config.py` (default 0.50). Three consecutive positive frames trigger a phone warning and alarm. A visible passenger phone can also trigger the warning.
 
-The attention score represents the driver's current attentiveness.
+### Fatigue, attention and driver risk
 
--The score starts at 100
--Unsafe behaviour decreases the score
--Normal behaviour gradually restores the score
--Warning and danger levels are displayed on the dashboard
+The dashboard calculates **attention as 100 minus fatigue**. Active drowsiness adds 70 fatigue points. Each recorded yawn adds 10 points, up to 30 points from yawns. For example, after two yawns, attention is 80 while alert and 10 while drowsy.
 
-### 📈 Fatigue Score
-
-The fatigue score provides an estimate of the driver's fatigue level using detected indicators such as:
-
--Drowsiness
--Yawning
-
-The score is displayed on the dashboard to help monitor the driver's condition during a session.
+The separate driver risk model uses EAR, MAR, head angles, blink count and yawn count to predict a driver state and confidence.
 
 ## 🚨 Alert System
 
 Important safety events are stored with:
 
--Time
--Severity
--Alert message
--Screenshot information, when available
+- Time
+- Severity
+- Alert message
+- Screenshot information, when available
 
 **Alert severity levels:**
 
-Level Meaning
-
-🟢 INFO	General system information
-
-🟠 WARNING	Potentially unsafe behaviour
-
-🔴 CRITICAL	High-risk driver condition
+| Level | Meaning |
+| --- | --- |
+| INFO | General system information |
+| WARNING | Potentially unsafe behaviour |
+| CRITICAL | High-risk driver condition |
 
 **Users can also:**
 
--View alert history
--Clear alerts
--Export alert logs
+- View alert history
+- Clear alerts
+- Export alert logs
 
 ## 📄 Session Reports
 
 The report page provides a summary of the monitoring session, including:
 
--Total blink count 
--Total yawn count 
--Average fatigue score 
--Drowsiness events 
--Distraction events 
--Average EAR 
--Average MAR 
--Overall risk level 
+- Total blink count
+- Total yawn count
+- Average fatigue score
+- Drowsiness events
+- Distraction events
+- Average EAR
+- Average MAR
+- Overall risk level
 
 ## 🖥️ Dashboard
 
 The application provides an interactive desktop dashboard with pages for:
 
--🏠 Dashboard
--🎥 Live Monitoring
--📊 Analytics
--🚨 Alerts
--📄 Reports
--⚙️ Settings
--❓ Help
+- 🏠 Dashboard
+- 🎥 Live Monitoring
+- 📊 Analytics
+- 🚨 Alerts
+- 📄 Reports
+- ⚙️ Settings
+- ❓ Help
 
 ## 🛠️ Technology Stack
 
@@ -163,6 +134,8 @@ The application provides an interactive desktop dashboard with pages for:
 | Python | Main programming language |
 | OpenCV | Camera handling and video-frame processing |
 | MediaPipe Face Mesh | Facial landmark detection |
+| Ultralytics YOLOv8n | Phone detection |
+| scikit-learn and joblib | Driver risk classification and model loading |
 | NumPy | Numerical calculations |
 | CustomTkinter | Desktop dashboard user interface |
 | Matplotlib | Graphs and analytics |
@@ -172,169 +145,18 @@ The application provides an interactive desktop dashboard with pages for:
 | SQLite | Database management |
 
 
-<details>
-<summary><strong>📁 Project Structure</strong></summary>
+## Project structure
 
-```text
-DriveSense-AI/
-│
-├── app.py
-├── dashboard_app.py
-├── config.py
-├── theme.py
-├── requirements.txt
-├── README.md
-├── LICENSE
-├── create_alarm.py
-│
-├── assets/
-│ ├── fonts/
-│ ├── icons/
-│ ├── images/
-│ ├── alarm.wav
-│ └── logo.png
-│
-├── data/
-│ ├── drivesense.db
-│ ├── ml_features.csv
-│ └── settings.json
-│
-├── src/
-│ ├── alerts/
-│ │ ├── init.py
-│ │ ├── alarm.py
-│ │ └── alert_system.py
-│ │
-│ ├── blink/
-│ │ ├── init.py
-│ │ └── blink_detector.py
-│ │
-│ ├── camera/
-│ │ ├── init.py
-│ │ └── camera.py
-│ │
-│ ├── components/
-│ │ ├── cards/
-│ │ │ ├── action_panel.py
-│ │ │ ├── alert_card.py
-│ │ │ ├── alert_history_card.py
-│ │ │ ├── camera_card.py
-│ │ │ ├── detection_card.py
-│ │ │ ├── driver_card.py
-│ │ │ ├── driver_status_card.py
-│ │ │ ├── gauge_card.py
-│ │ │ ├── graph_card.py
-│ │ │ ├── metric_card.py
-│ │ │ ├── small_card.py
-│ │ │ ├── system_status_card.py
-│ │ │ └── trip_card.py
-│ │ │
-│ │ ├── charts/
-│ │ │ └── attention_graph.py
-│ │ │
-│ │ ├── layout/
-│ │ │ ├── init.py
-│ │ │ ├── camera_panel.py
-│ │ │ ├── content_area.py
-│ │ │ ├── gauge_row.py
-│ │ │ ├── right_panel.py
-│ │ │ └── small_metrics_row.py
-│ │ │
-│ │ ├── rows/
-│ │ │ ├── bottom_row.py
-│ │ │ ├── graph_row.py
-│ │ │ ├── middle_row.py
-│ │ │ └── top_row.py
-│ │ │
-│ │ ├── widgets/
-│ │ │ ├── circular_gauge.py
-│ │ │ ├── navbar.py
-│ │ │ └── sidebar.py
-│ │ │
-│ │ └── init.py
-│ │
-│ ├── database/
-│ │ ├── init.py
-│ │ ├── database.py
-│ │ └── models.py
-│ │
-│ ├── detection/
-│ │ ├── init.py
-│ │ ├── face_detector.py
-│ │ └── phone_detector.py
-│ │
-│ ├── distraction/
-│ │ ├── init.py
-│ │ └── distraction_detector.py
-│ │
-│ ├── drowsiness/
-│ │ ├── init.py
-│ │ └── drowsiness_detector.py
-│ │
-│ ├── engine/
-│ │ ├── init.py
-│ │ ├── detection_engine.py
-│ │ └── detection_result.py
-│ │
-│ ├── head_pose/
-│ │ ├── init.py
-│ │ └── head_pose_estimator.py
-│ │
-│ ├── logger/
-│ │ ├── init.py
-│ │ └── session_logger.py
-│ │
-│ ├── ml/
-│ │ ├── models/
-│ │ ├── init.py
-│ │ ├── driver_risk_model.py
-│ │ ├── feature_collector.py
-│ │ └── train_model.py
-│ │
-│ ├── pages/
-│ │ ├── init.py
-│ │ ├── alerts.py
-│ │ ├── analytics.py
-│ │ ├── dashboard.py
-│ │ ├── dashboard_page.py
-│ │ ├── help.py
-│ │ ├── live_monitoring.py
-│ │ ├── reports.py
-│ │ └── settings.py
-│ │
-│ ├── reports/
-│ │ ├── init.py
-│ │ └── report_generator.py
-│ │
-│ ├── scoring/
-│ │ ├── init.py
-│ │ └── fatigue_score.py
-│ │
-│ ├── settings/
-│ │ ├── init.py
-│ │ └── settings_manager.py
-│ │
-│ ├── ui/
-│ │
-│ ├── utils/
-│ │ ├── init.py
-│ │ ├── eye_utils.py
-│ │ ├── screenshot_manager.py
-│ │ └── video_writer.py
-│ │
-│ ├── yawn/
-│ │ ├── init.py
-│ │ └── yawn_detector.py
-│ │
-│ └── init.py
-│
-├── alerts/
-├── logs/
-├── outputs/
-├── reports/
-└── pycache/
-```
-</details>
+| Path | Purpose |
+| --- | --- |
+| `dashboard_app.py` / `app.py` | Desktop dashboard and OpenCV console entry points |
+| `config.py` / `theme.py` | Configuration and dashboard styling |
+| `setup_weights.py` | Download or verify YOLOv8n weights |
+| `src/engine/` / `src/detection/` | Frame processing, face landmarks and phone detection |
+| `src/ml/` | Driver risk model, feature collection and training |
+| `src/pages/` / `src/components/` | Dashboard screens and widgets |
+| `assets/` / `videos/` | Alarm, local phone detection weights and demo video |
+| `tests/` | Console and dashboard smoke tests |
 
 ## ⚙️ Installation
 
@@ -378,27 +200,27 @@ For the separate OpenCV console monitor, run `.\venv\Scripts\python.exe app.py`.
 
 The current prototype may be affected by:
 
-Low-light conditions
-Face occlusion
-Extreme head rotation
-Camera position and angle
-Glasses or facial accessories
-Limited system hardware
+- Low-light conditions
+- Face occlusion
+- Extreme head rotation
+- Camera position and angle
+- Glasses or facial accessories
+- Limited system hardware
 
 This project is an academic prototype and is not a replacement for certified vehicle safety systems.
 
 ## 🚀 Future Improvements
 
--Night-time monitoring using infrared cameras
--Improved detection under low-light conditions
--Mobile application integration
--Cloud-based monitoring
--GPS-based safety tracking
--Driver identification
--Vehicle-system integration
--Embedded-device deployment
--Improved model optimisation
--Testing with larger and more diverse datasets
+- Night-time monitoring using infrared cameras
+- Improved detection under low-light conditions
+- Mobile application integration
+- Cloud-based monitoring
+- GPS-based safety tracking
+- Driver identification
+- Vehicle-system integration
+- Embedded-device deployment
+- Improved model optimisation
+- Testing with larger and more diverse datasets
 
 
 ## 👥 Team Contributions
@@ -408,16 +230,13 @@ This project is an academic prototype and is not a replacement for certified veh
 | **FARMAN AHMAD** | Backend development, computer vision modules, detection logic, alerts, reports, and backend–frontend integration |
 | **Abida Kulsoom** | Dashboard UI, frontend components, visual design, and interface development |
 
-🎓 Project Information
+## 🎓 Project Information
 
 Developed as an ML Internship Project.
 
 ## 🙏 Acknowledgements
 
-OpenCV 
-MediaPipe 
-CustomTkinter 
-Matplotlib 
+OpenCV, MediaPipe, Ultralytics, scikit-learn, CustomTkinter and Matplotlib.
 
 <div align="center">
 
