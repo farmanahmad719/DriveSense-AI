@@ -386,7 +386,7 @@ Start with the camera steady, both eyes visible and your head facing naturally f
 | Pose unavailable | Return to a near-forward position and adjust the camera angle. |
 | Offline | The video has ended or the capture is unavailable. Choose another input. |
 
-When tracking is unavailable, the dashboard clears live facial scores and excludes those frames from history. Phone checks remain independent. The status labels reflect visibility checks. The ML percentage is the forest probability for the displayed class, not a measurement of camera quality.
+When tracking is unavailable, the dashboard clears live facial scores and excludes those frames from history. Phone checks remain independent. The status labels reflect visibility checks. The dashboard averages the last eight probabilities for the same displayed ML class and shows the median of up to five recent eye ratios. Both windows clear on tracking loss. The confidence average restarts on class changes. After a gap, facial readings return after three consecutive valid frames or immediately for a drowsiness or distraction alert. These display filters do not change alarms, predictions or report samples.
 
 ### Performance checks
 

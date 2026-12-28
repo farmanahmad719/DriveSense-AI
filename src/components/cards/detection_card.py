@@ -138,6 +138,6 @@ class DetectionCard(ctk.CTkFrame):
         self.ml_label.configure(
             text=(
                 f"🤖 ML: {ml_state} "
-                f"({confidence:.0f}%)"
+                f"({confidence:.0f}% avg)"
             )
         )

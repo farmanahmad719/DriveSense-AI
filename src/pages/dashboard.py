@@ -11,6 +11,7 @@ from src.engine.detection_engine import DetectionEngine
 from src.alerts.alert_system import AlertSystem
 from src.settings.settings_manager import SettingsManager
 from src.pages.dashboard_page import DashboardPage
+from src.pages.monitor_display import MonitorDisplay
 from src.pages.live_monitoring import LiveMonitoringPage
 from src.pages.analytics import AnalyticsPage
 from src.pages.alerts import AlertsPage
@@ -270,6 +271,7 @@ class Dashboard(ctk.CTk):
                 self.frame_count = 0
                 self.fps_start = current_time
             self.current_result = result
+            display = self.monitor_display.update(result)
             if self.current_page is not self.dashboard_page:
                 self.dashboard_page.bottom.alert_card.update_data(result)
 
@@ -280,9 +282,7 @@ class Dashboard(ctk.CTk):
                 "update_detection_result"
             ):
 
-                self.current_page.update_detection_result(
-                    result
-                )
+                self.current_page.update_detection_result(display)
 
             # ---------------- SESSION HISTORY ----------------
 
@@ -342,6 +342,7 @@ class Dashboard(ctk.CTk):
             return
         self.current_result = None
         self.show_disconnected()
+        self.monitor_display = MonitorDisplay()
         self.fps_start = time.monotonic()
         self.frame_count = 0
         self.processed_fps = 0
