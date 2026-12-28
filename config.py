@@ -75,7 +75,10 @@ import os
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # Model paths
-YOLO_MODEL_PATH = os.path.join(BASE_DIR, "assets", "models", "yolov8n.pt")
+YOLO_MODEL_PATH = os.path.join(os.path.dirname(__file__), "assets", "models", "yolov8n.pt")
+if not os.path.isfile(YOLO_MODEL_PATH):
+    # Preserve existing installations with weights beside the project.
+    YOLO_MODEL_PATH = os.path.join(BASE_DIR, "assets", "models", "yolov8n.pt")
 
 
 # Database & Logs

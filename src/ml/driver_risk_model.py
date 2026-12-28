@@ -16,6 +16,10 @@ class DriverRiskModel:
     # =======================================
 
     def predict(self, result):
+        prediction, scores = self.predict_scores(result)
+        return prediction, scores[prediction]
+
+    def predict_scores(self, result):
 
         features = pd.DataFrame([{
 
@@ -43,8 +47,4 @@ class DriverRiskModel:
             features
         )[0]
 
-        confidence = max(
-            probabilities
-        )
-
-        return prediction, confidence
+        return prediction, dict(zip(self.model.classes_, probabilities))

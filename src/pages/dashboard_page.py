@@ -3,7 +3,6 @@ import customtkinter as ctk
 from src.components.layout.content_area import ContentArea
 from src.components.rows.bottom_row import BottomRow
 
-
 class DashboardPage(ctk.CTkFrame):
 
     def __init__(self, parent, dashboard, alert_systems):
@@ -64,8 +63,6 @@ class DashboardPage(ctk.CTkFrame):
 
     def update_detection_result(self, result):
 
-        print("🔥 DashboardPage received result")
-
         self.content.update_detection_result(
             result
         )
@@ -76,7 +73,5 @@ class DashboardPage(ctk.CTkFrame):
     # =================================================
 
     def stop(self):
-
-        print("🛑 DashboardPage stopping")
 
         self.content.stop()

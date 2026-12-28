@@ -30,21 +30,26 @@ class DriverCard(ctk.CTkFrame):
 
         self.status_label = ctk.CTkLabel(
             self,
-            text="AWAKE",
+            text="UNKNOWN",
             text_color=ACCENT,
             font=("Segoe UI", 28, "bold")
         )
 
         self.status_label.pack()
 
-        self.current_status = "AWAKE"
+        self.current_status = "UNKNOWN"
         self.blink_on = True
 
     # =======================================
 
     def set_status(self, status):
 
+        if self.current_status == status.upper():
+            return
         self.current_status = status.upper()
+        if self.current_status == "UNKNOWN":
+            self.status_label.configure(text="UNKNOWN", text_color=TEXT_SECONDARY)
+            return
 
         if self.current_status == "AWAKE":
 
@@ -75,7 +80,9 @@ class DriverCard(ctk.CTkFrame):
 
     def update_data(self, result):
 
-        if result.is_drowsy:
+        if not result.face_detected:
+            self.set_status("UNKNOWN")
+        elif result.is_drowsy:
 
             self.set_status(
                 "DROWSY"
@@ -97,8 +104,7 @@ class DriverCard(ctk.CTkFrame):
 
     def blink_status(self):
 
-        if self.current_status == "AWAKE":
-
+        if self.current_status in ("AWAKE", "UNKNOWN"):
             return
 
         if self.blink_on:

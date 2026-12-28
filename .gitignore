@@ -216,3 +216,14 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local weights and session artifacts
+/assets/models/*.pt
+/outputs/
+/logs/session_*.csv
+/reports/session_report_*.pdf
+/data/screenshots/
+/alerts/*.png
+node_modules/
+.env.*
+!.env.example

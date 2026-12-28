@@ -1,7 +1,8 @@
 import customtkinter as ctk
 from theme import *
 import time
-from tkinter import filedialog
+from dataclasses import replace
+from tkinter import filedialog, messagebox
 from src.components.sidebar import Sidebar
 from src.components.navbar import Navbar
 from src.engine.detection_engine import DetectionEngine
@@ -14,7 +15,6 @@ from src.pages.alerts import AlertsPage
 from src.pages.reports import ReportsPage
 from src.pages.settings import SettingsPage
 from src.pages.help import HelpPage
-
 
 class Dashboard(ctk.CTk):
 
@@ -37,20 +37,15 @@ class Dashboard(ctk.CTk):
             settings_manager=self.settings_manager
         )
 
-        self.engine.start(0)
+        self.protocol("WM_DELETE_WINDOW", self.destroy)
         # ================= ALERT SYSTEM =================
 
         self.alert_system = AlertSystem()
-        print(
-            "Dashboard AlertSystem:",
-            id(self.alert_system)
-        )
 
         self.current_result = None
         self.session_history = []
         self.last_history_time = 0
 
-        self.after(30, self.update_detection)
         # ================= GRID =================
 
         self.grid_columnconfigure(0, weight=0)
@@ -121,9 +116,10 @@ class Dashboard(ctk.CTk):
         self.page_container.grid_columnconfigure(0, weight=1)
 
         # ================= LOAD DASHBOARD PAGE =================
-        self.analytics_page = None
+        self.source_active = False
         self.current_page = None
         self.show_page("Dashboard")
+        self.start_live_camera()
 
     def show_page(self, page):
 
@@ -162,10 +158,9 @@ class Dashboard(ctk.CTk):
 
         elif page == "Analytics":
 
-            self.current_page = AnalyticsPage(
-                self.page_container,
-                self
-    )
+            if not hasattr(self, "analytics_page"):
+                self.analytics_page = AnalyticsPage(self.page_container, self)
+            self.current_page = self.analytics_page
 
         # ================= ALERTS =================
 
@@ -183,12 +178,9 @@ class Dashboard(ctk.CTk):
 
         elif page == "Reports":
 
-            print("📄 REPORTS PAGE SELECTED")
-
-            self.current_page = ReportsPage(
-                self.page_container,
-                self
-            )
+            if not hasattr(self, "reports_page"):
+                self.reports_page = ReportsPage(self.page_container, self)
+            self.current_page = self.reports_page
 
         # ================= SETTINGS =================
 
@@ -196,11 +188,7 @@ class Dashboard(ctk.CTk):
 
         elif page == "Help":
 
-            print("❓ HELP PAGE SELECTED")
-
             if not hasattr(self, "help_page"):
-
-                print("❓ CREATING HELP PAGE")
 
                 self.help_page = HelpPage(
                     self.page_container
@@ -212,11 +200,7 @@ class Dashboard(ctk.CTk):
 
         elif page == "Settings":
 
-            print("⚙️ SETTINGS PAGE SELECTED")
-
             if not hasattr(self, "settings_page"):
-
-                print("⚙️ CREATING SETTINGS PAGE")
 
                 self.settings_page = SettingsPage(
                     self.page_container,
@@ -224,6 +208,9 @@ class Dashboard(ctk.CTk):
                 )
 
             self.current_page = self.settings_page
+
+        if page == "Analytics":
+            self.current_page.update_data(self.session_history)
 
         # ================= SHOW PAGE =================
 
@@ -234,11 +221,21 @@ class Dashboard(ctk.CTk):
         )
     def update_detection(self):
 
+        if not self.source_active:
+            return
         ret, result = self.engine.process_frame()
+        if not ret:
+            self.engine.stop()
+            self.source_active = False
+            self.current_result = None
+            self.show_disconnected()
+            return
 
         if ret and result is not None:
 
             self.current_result = result
+            if self.current_page is not self.dashboard_page:
+                self.dashboard_page.bottom.alert_card.update_data(result)
 
             # ---------------- LIVE UI ----------------
 
@@ -255,18 +252,11 @@ class Dashboard(ctk.CTk):
 
             current_time = time.time()
 
-            if current_time - self.last_history_time >= 1:
+            if result.face_detected and current_time - self.last_history_time >= 1:
 
-                self.session_history.append(
-                    result
-                )
+                self.session_history.append(replace(result, frame=None))
 
                 self.last_history_time = current_time
-
-                print(
-                    "History sample added:",
-                    len(self.session_history)
-                )
 
         # ---------------- ANALYTICS ----------------
 
@@ -303,23 +293,36 @@ class Dashboard(ctk.CTk):
 
             return
 
-        print(
-            f"🎥 Selected video:\n{video_path}"
-        )
-
-        self.engine.start(
-            video_path
-        )    
+        self.open_source(video_path)
     def start_live_camera(self):
-
-        print(
-            "🎥 Switching to live camera"
-        )
 
         camera_id = self.settings_manager.get(
             "camera_id"
         )
 
-        self.engine.start(
-            camera_id
-        )
+        self.open_source(camera_id)
+
+    def open_source(self, source):
+        was_active = self.source_active
+        try:
+            self.engine.start(source)
+        except RuntimeError as error:
+            if not was_active:
+                self.show_disconnected()
+            messagebox.showwarning("DriveSense AI", f"{error}\nUse Live Monitoring to retry or select a video.", parent=self)
+            return
+        self.source_active = True
+        self.last_history_time = 0
+        if not was_active:
+            self.after(30, self.update_detection)
+
+    def show_disconnected(self):
+        self.dashboard_page.content.camera.camera.set_connection(False)
+        self.dashboard_page.bottom.driver_card.set_status("UNKNOWN")
+        if hasattr(self, "live_monitoring_page"):
+            self.live_monitoring_page.camera.set_connection(False)
+            self.live_monitoring_page.driver.set_status("UNKNOWN")
+
+    def destroy(self):
+        self.engine.stop()
+        super().destroy()

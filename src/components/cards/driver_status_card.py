@@ -1,7 +1,6 @@
 import customtkinter as ctk
 from theme import *
 
-
 class DriverStatusCard(ctk.CTkFrame):
 
     def __init__(self, parent):
@@ -27,7 +26,7 @@ class DriverStatusCard(ctk.CTkFrame):
 
         self.status_label = ctk.CTkLabel(
             self,
-            text="AWAKE",
+            text="UNKNOWN",
             text_color="#00E676",
             font=("Segoe UI", 34, "bold")
         )
@@ -183,10 +182,13 @@ class DriverStatusCard(ctk.CTkFrame):
 
     # ---------------- Status ----------------
 
-        print(
-            "UI PHONE RESULT:",
-            result.phone_detected
-        )
+        if not result.face_detected:
+            self.set_status("UNKNOWN")
+            for label in self.metric_labels.values():
+                label.configure(text="-")
+            self.metric_labels["Phone"].configure(text="DETECTED" if result.phone_detected else "NOT DETECTED")
+            return
+
         if result.is_drowsy:
 
             self.set_status("DROWSY")

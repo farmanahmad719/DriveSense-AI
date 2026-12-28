@@ -1,6 +1,5 @@
 import cv2
 
-
 class CameraManager:
 
     def __init__(self):
@@ -8,15 +7,17 @@ class CameraManager:
 
     def open_camera(self, source=0):
 
-        self.cap = cv2.VideoCapture(source)
+        cap = cv2.VideoCapture(source)
 
-        if not self.cap.isOpened():
+        if not cap.isOpened():
+            cap.release()
             raise RuntimeError(f"Unable to open source: {source}")
 
-        print("Input source opened.")
+        self.release_camera()
+        self.cap = cap
 
     def read_frame(self):
-        return self.cap.read()
+        return self.cap.read() if self.cap is not None else (False, None)
 
     def get_width(self):
         return int(self.cap.get(cv2.CAP_PROP_FRAME_WIDTH))
@@ -37,3 +38,4 @@ class CameraManager:
 
         if self.cap:
             self.cap.release()
+            self.cap = None

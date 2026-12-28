@@ -1,6 +1,5 @@
 import pygame
 
-
 class AlarmManager:
 
     def __init__(
@@ -52,6 +51,11 @@ class AlarmManager:
     # PLAY ALARM
     # =========================================
 
+    def test_alarm(self):
+        self.update_volume()
+        if not self.is_playing:
+            self.sound.play(maxtime=1000)
+
     def play_alarm(self):
 
         # Check whether alarm is enabled
@@ -64,7 +68,7 @@ class AlarmManager:
             )
 
             if not alarm_enabled:
-
+                self.stop_alarm()
                 return
 
             self.update_volume()

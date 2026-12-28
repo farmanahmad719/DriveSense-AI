@@ -1,4 +1,5 @@
 import customtkinter as ctk
+from tkinter import messagebox
 from datetime import datetime
 from theme import *
 import os
@@ -206,19 +207,9 @@ class ReportsPage(ctk.CTkFrame):
 
     def update_report(self):
 
-        print("🔄 Refresh Report clicked")
-
         history = self.dashboard.session_history
 
         if not history:
-
-            print(
-                "⚠️ No session history available"
-            )
-            print(
-            "📊 History records:",
-            len(self.dashboard.session_history)
-        )
 
             self.metric_labels[
                 "Total Blinks"
@@ -409,16 +400,6 @@ class ReportsPage(ctk.CTkFrame):
         ].configure(
             text=f"{average_mar:.3f}"
         )
-        print(
-            "📊 REPORT VALUES:",
-            "Blinks =", total_blinks,
-            "Yawns =", total_yawns,
-            "Fatigue =", round(average_fatigue, 2),
-            "Drowsiness =", drowsiness_events,
-            "Distraction =", distraction_events,
-            "EAR =", round(average_ear, 3),
-            "MAR =", round(average_mar, 3)
-        )
 
         # ---------------- RISK ----------------
 
@@ -460,14 +441,6 @@ class ReportsPage(ctk.CTkFrame):
         )
 
         if filepath is None:
-
-            print(
-                "⚠️ No session data available"
-            )
-
-            return
-
-        print(
-            f"✅ PDF report generated:\n"
-            f"{filepath}"
-        )
+            messagebox.showinfo("Reports", "No face samples available yet.", parent=self)
+        else:
+            messagebox.showinfo("Reports", f"Saved PDF to {filepath}", parent=self)

@@ -36,6 +36,9 @@ class DetectionResult:
 
     phone_bbox: tuple = None
     
+    distraction_screenshot: str | None = None
+    drowsiness_screenshot: str | None = None
+
     ml_state: str = "UNKNOWN"
 
     ml_confidence: float = 0.0

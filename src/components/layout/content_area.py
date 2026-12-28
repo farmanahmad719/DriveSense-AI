@@ -3,7 +3,6 @@ import customtkinter as ctk
 from src.components.layout.camera_panel import CameraPanel
 from src.components.layout.right_panel import RightPanel
 
-
 class ContentArea(ctk.CTkFrame):
 
     def __init__(self, parent, dashboard):
@@ -65,19 +64,12 @@ class ContentArea(ctk.CTkFrame):
 
         # Update camera frame
 
-        self.camera.update_frame(
-            result.frame
-        )
-
-        # Camera connection status
-
-        self.camera.camera.set_connection(
-            True
-        )
+        fps = self.dashboard.engine.get_fps()
+        self.camera.update_frame(result.frame, fps)
 
         # Update right-side metrics
 
         self.right.update_data(
             result,
-            30
+            round(fps)
         )

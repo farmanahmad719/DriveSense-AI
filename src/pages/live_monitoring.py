@@ -5,7 +5,6 @@ from theme import *
 from src.components.cards.camera_card import CameraCard
 from src.components.cards.driver_status_card import DriverStatusCard
 
-
 class LiveMonitoringPage(ctk.CTkFrame):
 
     def __init__(self, parent, dashboard):
@@ -119,7 +118,7 @@ class LiveMonitoringPage(ctk.CTkFrame):
     def update_detection_result(self, result):
 
         self.camera.update_frame(
-            result.frame
+            result.frame, self.dashboard.engine.get_fps()
         )
 
         self.driver.update_data(

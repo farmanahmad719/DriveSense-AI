@@ -2,7 +2,6 @@ import customtkinter as ctk
 
 from theme import *
 
-
 class DetectionCard(ctk.CTkFrame):
 
     def __init__(self, parent):
@@ -68,13 +67,6 @@ class DetectionCard(ctk.CTkFrame):
 
     def update_data(self, result):
 
-        print(
-            "DetectionCard:",
-            "face_detected =", result.face_detected,
-            "is_drowsy =", result.is_drowsy,
-            "direction =", result.direction
-        )
-
         # ---------------- Face ----------------
 
         if result.face_detected:
@@ -131,6 +123,9 @@ class DetectionCard(ctk.CTkFrame):
             self.head_label.configure(
                 text="⚠️ Head"
             )       
+        if not result.face_detected:
+            self.head_label.configure(text="Head -")
+            self.eyes_label.configure(text="Eyes -")
         ml_state = result.ml_state
 
         confidence = result.ml_confidence * 100
@@ -140,4 +135,4 @@ class DetectionCard(ctk.CTkFrame):
                 f"🤖 ML: {ml_state} "
                 f"({confidence:.0f}%)"
             )
-        )    
+        )
