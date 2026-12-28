@@ -1,8 +1,5 @@
 import customtkinter as ctk
 from theme import *
-import os
-import glob
-
 
 class Sidebar(ctk.CTkFrame):
 
@@ -96,7 +93,7 @@ class Sidebar(ctk.CTkFrame):
             fg_color="#1B2433",
             hover_color=BLUE,
             font=("Segoe UI", 14, "bold"),
-            command=self.open_latest_report
+            command=self.generate_report
         )
 
         report_btn.pack(
@@ -114,7 +111,8 @@ class Sidebar(ctk.CTkFrame):
             corner_radius=12,
             fg_color="#1B2433",
             hover_color=BLUE,
-            font=("Segoe UI", 14, "bold")
+            font=("Segoe UI", 14, "bold"),
+            command=parent.engine.alarm.test_alarm
         )
 
         alarm_btn.pack(
@@ -141,17 +139,9 @@ class Sidebar(ctk.CTkFrame):
     # Report
     # ===================================================
 
-    def open_latest_report(self):
-
-        reports = glob.glob("reports/*.txt")
-
-        if not reports:
-            print("No reports found.")
-            return
-
-        latest_report = max(reports, key=os.path.getmtime)
-
-        os.startfile(latest_report)
+    def generate_report(self):
+        self.change_page("Reports")
+        self.master.reports_page.generate_report()
 
     # ===================================================
     # Highlight Selected Menu

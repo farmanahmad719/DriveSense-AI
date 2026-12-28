@@ -2,7 +2,6 @@ import customtkinter as ctk
 
 from src.components.cards.camera_card import CameraCard
 
-
 class CameraPanel(ctk.CTkFrame):
 
     def __init__(self, parent):
@@ -23,6 +22,6 @@ class CameraPanel(ctk.CTkFrame):
             sticky="nsew"
         )
 
-    def update_frame(self, frame):
+    def update_frame(self, frame, fps):
 
-        self.camera.update_frame(frame)
+        self.camera.update_frame(frame, fps)

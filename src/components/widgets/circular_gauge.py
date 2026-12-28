@@ -87,14 +87,13 @@ class CircularGauge(ctk.CTkCanvas):
         )
 
     def set_value(self, target):
-        
-        step = 1 if target > self.value else -1
-        
-        def animate():
-            
-            if self.value != target:
-                self.value += step
-                self.draw_gauge()
-                self.after(10, animate)
+        self.target = round(target)
+        if getattr(self, "animation", None) is None:
+            self.animate()
 
-        animate()
+    def animate(self):
+        self.animation = None
+        if self.value != self.target:
+            self.value += 1 if self.target > self.value else -1
+            self.draw_gauge()
+            self.animation = self.after(10, self.animate)

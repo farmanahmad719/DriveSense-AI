@@ -1,7 +1,7 @@
 import customtkinter as ctk
 import cv2
 
-from PIL import Image, ImageTk
+from PIL import Image
 
 from theme import *
 
@@ -16,7 +16,6 @@ class CameraCard(ctk.CTkFrame):
             width=400,
             height=350
         )
-
 
         #self.grid_propagate(False)
         self.pack_propagate(False)
@@ -60,12 +59,14 @@ class CameraCard(ctk.CTkFrame):
 
         self.live_dot.pack(side="left", padx=(0, 4))
 
-        ctk.CTkLabel(
+        self.live_label = ctk.CTkLabel(
             live_frame,
             text="LIVE",
             font=("Segoe UI", 13, "bold")
-         ).pack(side="left")
+        )
+        self.live_label.pack(side="left")
 
+        self.connected = False
         self.live_visible = True
         self.blink_live()
 
@@ -159,12 +160,16 @@ class CameraCard(ctk.CTkFrame):
             if title == "🟢 Status":
                 self.status_label = value_label
 
-        self.after(5000, lambda: self.set_connection(False))
-        self.after(10000, lambda: self.set_connection(True))
+            elif "FPS" in title:
+                self.fps_label = value_label
+            else:
+                self.resolution_label = value_label
+
+        self.set_connection(False)
 
     def blink_live(self):
 
-        if self.live_visible:
+        if self.connected and self.live_visible:
             self.live_dot.configure(text_color=ACCENT)
         else:
             self.live_dot.configure(text_color=CARD)
@@ -173,9 +178,10 @@ class CameraCard(ctk.CTkFrame):
 
         self.after(500, self.blink_live)
 
-
     def set_connection(self, connected):
 
+        self.connected = connected
+        self.live_label.configure(text="LIVE" if connected else "OFFLINE")
         if connected:
 
             self.status_label.configure(
@@ -185,12 +191,21 @@ class CameraCard(ctk.CTkFrame):
 
         else:
 
+            self.camera_label.configure(image=None, text="No input")
+            self.camera_label._label.configure(image="")
+            self.fps_label.configure(text="-")
+            self.resolution_label.configure(text="-")
             self.status_label.configure(
                 text="Disconnected",
                 text_color=RED
             )
             
-    def update_frame(self, frame):
+    def update_frame(self, frame, fps):
+        if not self.connected:
+            self.set_connection(True)
+        height, width = frame.shape[:2]
+        self.resolution_label.configure(text=f"{width} x {height}")
+        self.fps_label.configure(text=f"{fps:.1f}")
 
         frame = cv2.cvtColor(
             frame,
@@ -206,11 +221,11 @@ class CameraCard(ctk.CTkFrame):
             )
         )
 
-        photo = ImageTk.PhotoImage(image)
+        photo = ctk.CTkImage(light_image=image, size=image.size)
 
         self.camera_label.configure(
             image=photo,
             text=""
         )
 
-        self.camera_label.image = photo        
+        self.camera_label.image = photo

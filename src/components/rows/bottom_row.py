@@ -5,7 +5,6 @@ from src.components.cards.driver_card import DriverCard
 from src.components.cards.detection_card import DetectionCard
 from src.components.cards.trip_card import TripCard
 
-
 class BottomRow(ctk.CTkFrame):
 
     def __init__(self, parent, alert_systems):
@@ -15,10 +14,6 @@ class BottomRow(ctk.CTkFrame):
             fg_color="transparent"
         )
         self.alert_system = alert_systems
-        print(
-            "BottomRow AlertSystem:",
-            id(self.alert_system)
-        )
 
         for i in range(4):
 
@@ -74,17 +69,6 @@ class BottomRow(ctk.CTkFrame):
         )
 
     def update_data(self, result):
-
-        print("🔥 DETECTION CARD UPDATE CALLED")
-
-        print(
-            "Face:",
-            result.face_detected,
-            "Drowsy:",
-            result.is_drowsy,
-            "Direction:",
-            result.direction
-        )
 
         self.driver_card.update_data(
             result
