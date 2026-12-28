@@ -223,6 +223,7 @@ __marimo__/
 /logs/session_*.csv
 /reports/session_report_*.pdf
 /data/screenshots/
+/alerts/*.png
 node_modules/
 .env.*
 !.env.example

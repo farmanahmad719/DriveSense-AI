@@ -79,9 +79,7 @@ class AlertCard(ctk.CTkFrame):
         # ---------------- Drowsiness ----------------
         if result.is_drowsy and not self.previous_drowsy:
 
-            screenshot = self.find_latest_screenshot(
-                "drowsiness"
-            )
+            screenshot = result.drowsiness_screenshot
 
             self.add_alert(
                 "CRITICAL",
@@ -95,9 +93,7 @@ class AlertCard(ctk.CTkFrame):
 
         if result.is_distracted and not self.previous_distracted:
 
-            screenshot = self.find_latest_screenshot(
-                "distraction"
-            )
+            screenshot = result.distraction_screenshot
 
             self.add_alert(
                 "WARNING",

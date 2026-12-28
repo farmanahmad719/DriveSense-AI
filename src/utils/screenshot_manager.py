@@ -17,6 +17,6 @@ class ScreenshotManager:
 
         path = os.path.join("alerts", filename)
 
-        cv2.imwrite(path, frame)
-
-        print(f"Screenshot saved: {path}")
+        if cv2.imwrite(path, frame):
+            return path
+        print(f"Screenshot failed: {path}")

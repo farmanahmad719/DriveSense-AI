@@ -26,7 +26,6 @@ from src.utils.eye_utils import (
     draw_eye_points,
 )
 
-
 class DetectionEngine:
 
     def __init__(
@@ -34,6 +33,7 @@ class DetectionEngine:
         settings_manager=None
     ):
 
+        self.settings_manager = settings_manager
         self.camera = CameraManager()
         self.face_detector = FaceDetector()
         self.blink_detector = BlinkDetector()
@@ -58,6 +58,9 @@ class DetectionEngine:
     def start(self, source):
 
         self.camera.open_camera(source)
+        self.alarm.stop_alarm()
+        self.phone_detector.detected_frames = 0
+        self.ml_prediction_history.clear()
 
     def stop(self):
 
@@ -127,6 +130,13 @@ class DetectionEngine:
         results = self.face_detector.detect_faces(frame)
 
         if not results.multi_face_landmarks:
+            self.ml_prediction_history.clear()
+            result.yawn_count = self.yawn_detector.total_yawns
+            result.blink_count = self.blink_detector.total_blinks
+            if result.phone_detected:
+                self.alarm.play_alarm()
+            else:
+                self.alarm.stop_alarm()
             return True, result
 
         result.face_detected = True
@@ -193,16 +203,17 @@ class DetectionEngine:
         )
         # ================= SCREENSHOTS =================
 
-        if result.is_drowsy and not self.previous_drowsy:
+        screenshots = self.settings_manager is None or self.settings_manager.get("screenshot_enabled")
+        if screenshots and result.is_drowsy and not self.previous_drowsy:
 
-            self.screenshot_manager.save(
+            result.drowsiness_screenshot = self.screenshot_manager.save(
                 frame,
                 "drowsiness"
             )
 
-        if result.is_distracted and not self.previous_distracted:
+        if screenshots and result.is_distracted and not self.previous_distracted:
 
-            self.screenshot_manager.save(
+            result.distraction_screenshot = self.screenshot_manager.save(
                 frame,
                 "distraction"
             )
@@ -235,8 +246,8 @@ class DetectionEngine:
         )
 
         result.frame = frame
-        ml_state, ml_confidence = (
-            self.driver_risk_model.predict(
+        ml_state, scores = (
+            self.driver_risk_model.predict_scores(
                 result
             )
         )
@@ -255,14 +266,13 @@ class DetectionEngine:
 
         result.ml_state = stable_state
 
-        result.ml_confidence = ml_confidence
+        result.ml_confidence = scores[stable_state]
         
         # self.feature_collector.collect(
         #     result
         # )
 
         return True, result
-
 
     def draw_landmarks(self, frame, results):
 
