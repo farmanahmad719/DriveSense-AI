@@ -34,6 +34,7 @@ class DetectionResult:
 
     is_distracted: bool = False
     
+    phone_checked: bool = True
     phone_detected: bool = False
 
     phone_confidence: float = 0.0

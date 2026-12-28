@@ -1,3 +1,6 @@
+import time
+
+import cv2
 from ultralytics import YOLO
 
 import config
@@ -15,7 +18,29 @@ class PhoneDetector:
         # required to confirm phone detection
         self.required_frames = 3
 
+        self.reset()
+
+    def reset(self):
         self.detected_frames = 0
+        self.previous_view = None
+        self.last_inference = 0
+        self.inference_cost = 0
+
+    def scheduled_detect(self, frame):
+        """Skip at most one quiet frame when inference exceeds a 30 FPS budget."""
+        view = cv2.resize(frame, (64, 48), interpolation=cv2.INTER_AREA)
+        now = time.monotonic()
+        if (self.previous_view is not None and not self.detected_frames
+                and self.inference_cost > 1 / 30 and now - self.last_inference < 0.15
+                and cv2.absdiff(view, self.previous_view).max() < 18):
+            self.previous_view = None
+            return None
+
+        self.previous_view = view
+        self.last_inference = now
+        result = self.detect(frame)
+        self.inference_cost = time.monotonic() - now
+        return result
 
     # ==================================================
 

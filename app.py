@@ -107,7 +107,7 @@ def main():
 
             elif pitch > 15:
                 direction = "DOWN"
-            is_distracted = distraction_detector.update(direction)   
+            is_distracted = distraction_detector.update(direction, camera.video_time())
             if is_distracted and not previous_distracted:
                 logger.log(
                     "DISTRACTION",

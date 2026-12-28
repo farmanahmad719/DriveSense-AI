@@ -57,7 +57,7 @@ class DetectionEngine:
         self.reset_tracking()
         self.drowsiness_detector = DrowsinessDetector()
         self.face_detector.face_mesh.reset()
-        self.phone_detector.detected_frames = 0
+        self.phone_detector.reset()
 
     def reset_tracking(self):
         self.calibration.interrupted()
@@ -96,21 +96,13 @@ class DetectionEngine:
 
         result = DetectionResult(frame=frame)
 
-        phone_result = (
-            self.phone_detector.detect(frame)
-        )
+        phone_result = self.phone_detector.scheduled_detect(frame)
+        result.phone_checked = phone_result is not None
+        if result.phone_checked:
+            result.phone_detected = phone_result["detected"]
+            result.phone_confidence = phone_result["confidence"]
+            result.phone_bbox = phone_result["bbox"]
 
-        result.phone_detected = (
-            phone_result["detected"]
-        )
-
-        result.phone_confidence = (
-            phone_result["confidence"]
-        )
-
-        result.phone_bbox = (
-            phone_result["bbox"]
-        )
         results = self.face_detector.detect_faces(frame)
         features, result.tracking = self.face_detector.measure(results, self.head_pose)
         result.low_light = self.face_detector.low_light
@@ -183,7 +175,7 @@ class DetectionEngine:
 
         # Distraction
         result.is_distracted = self.distraction_detector.update(
-            result.direction
+            result.direction, self.camera.video_time()
         )
         # ================= SCREENSHOTS =================
 

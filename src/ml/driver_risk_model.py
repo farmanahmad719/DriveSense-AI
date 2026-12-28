@@ -39,12 +39,10 @@ class DriverRiskModel:
 
         }])
 
-        prediction = self.model.predict(
-            features
-        )[0]
-
         probabilities = self.model.predict_proba(
             features
         )[0]
 
+        # RandomForestClassifier.predict selects the first maximum of predict_proba.
+        prediction = self.model.classes_[probabilities.argmax()]
         return prediction, dict(zip(self.model.classes_, probabilities))
