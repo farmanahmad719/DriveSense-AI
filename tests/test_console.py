@@ -14,7 +14,12 @@ class ConsoleSmokeTest(unittest.TestCase):
             root = Path(folder)
             (root / "assets").mkdir()
             shutil.copy("assets/alarm.wav", root / "assets")
-            image = cv2.imread("phone_test_frame.jpg")
+            demo = cv2.VideoCapture("videos/demo.mp4")
+            try:
+                ok, image = demo.read()
+                self.assertTrue(ok, "Cannot read the first frame of videos/demo.mp4")
+            finally:
+                demo.release()
             writer = cv2.VideoWriter(str(root / "clip.avi"), cv2.VideoWriter_fourcc(*"MJPG"),
                                      10, image.shape[1::-1])
             self.assertTrue(writer.isOpened())

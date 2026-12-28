@@ -186,7 +186,7 @@ From the repository root, start the dashboard with
 .\venv\Scripts\python.exe dashboard_app.py
 ```
 
-The dashboard tries the camera ID saved in Settings. If it fails, dismiss the warning and open **Live Monitoring**. Select a readable recorded video or retry **Live Camera** after checking Windows camera permissions, closing other camera apps and saving the correct ID. Select `videos/demo.mp4` for a 10-second static playback test made from `phone_test_frame.jpg`. It checks video input and face inference. Use a consented motion recording to test blinks, yawns or changes in pose. **Generate Report** saves a PDF in `reports` once face samples exist.
+The dashboard tries the camera ID saved in Settings. If it fails, dismiss the warning and open **Live Monitoring**. Select a readable recorded video or retry **Live Camera** after checking Windows camera permissions, closing other camera apps and saving the correct ID. Select `videos/demo.mp4` for a 10-second static playback test. It checks video input and face inference. Use a consented motion recording to test blinks, yawns or changes in pose. **Generate Report** saves a PDF in `reports` once face samples exist.
 
 For the separate OpenCV console monitor, run `.\venv\Scripts\python.exe app.py`. Choose 1 for camera 0 or 2 for a video and enter the path without quotation marks. Press Q in the preview to finish. Check `outputs` for video, `logs` for CSV and `reports` for the PDF. Treat recordings and alert screenshots as private.
 
@@ -194,7 +194,7 @@ For the separate OpenCV console monitor, run `.\venv\Scripts\python.exe app.py`.
 
 - For a missing `mediapipe.solutions` or import failure, verify the selected interpreter and reinstall the requirements in a clean Python 3.12 environment. The Windows setup uses MediaPipe 0.10.21 for FaceMesh with NumPy 1.26.4, SciPy 1.16.3 and OpenCV 4.11. Install these together from the requirements file.
 - For mixer initialization errors, enable a working Windows playback device. Test Alarm plays for up to one second.
-- From an interactive desktop with the weights installed, run `.\venv\Scripts\python.exe -m unittest discover -s tests -v`. The tests use the bundled demo and temporary clips derived from `phone_test_frame.jpg`, open windows and verify inference, navigation and exports. They do not validate camera hardware, audible output or detection accuracy.
+- From an interactive desktop with the weights installed, run `.\venv\Scripts\python.exe -m unittest discover -s tests -v`. The tests use the bundled demo and temporary clips derived from its first frame, open windows and verify inference, navigation and exports. They do not validate camera hardware, audible output or detection accuracy.
 
 ## ⚠️ Current Limitations
 
