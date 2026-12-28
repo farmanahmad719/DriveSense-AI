@@ -224,6 +224,8 @@ __marimo__/
 /reports/session_report_*.pdf
 /data/screenshots/
 /alerts/*.png
+/reports/temp_charts/
+/phone_test_frame.jpg
 node_modules/
 .env.*
 !.env.example
