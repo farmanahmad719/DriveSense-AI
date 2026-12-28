@@ -102,6 +102,33 @@ class DashboardSmokeTest(unittest.TestCase):
                 self.assertIsNone(app.next_source)
                 self.assertEqual(len(app.session_history), initial)
 
+            # Simulate a hidden eye on a real FaceMesh frame. Only the
+            # overlay should survive, never a prediction or a stale mesh.
+            app.engine.start(video)
+            try:
+                with patch("src.detection.face_detector.visible_features", return_value=None), \
+                        patch.object(app.engine, "draw_landmarks", wraps=app.engine.draw_landmarks) as draw:
+                    ok, partial = app.engine.process_frame()
+                    self.assertTrue(ok)
+                    self.assertEqual(partial.tracking, "Check visibility")
+                    self.assertTrue(partial.mesh_visible)
+                    self.assertFalse(partial.face_detected)
+                    card = app.dashboard_page.bottom.detection_card
+                    card.update_data(partial)
+                    self.assertEqual(card.face_label.cget("text"), "\u2705 Face")
+                    self.assertIn("UNKNOWN", card.ml_label.cget("text"))
+                    self.assertEqual(partial.ml_state, "UNKNOWN")
+                    draw.assert_called_once()
+                    self.assertTrue(draw.call_args.args[1].multi_face_landmarks)
+                black = image * 0
+                with patch.object(app.engine.camera, "read_frame", return_value=(True, black)):
+                    _, missing = app.engine.process_frame()
+                    self.assertEqual(missing.tracking, "No face")
+                    self.assertFalse(missing.mesh_visible)
+                    self.assertFalse(missing.frame.any())
+            finally:
+                app.engine.stop()
+
             for page in ("Analytics", "Alerts", "Reports",
                          "Settings", "Help", "Reports", "Dashboard"):
                 app.sidebar.change_page(page)

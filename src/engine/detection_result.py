@@ -7,6 +7,7 @@ class DetectionResult:
     frame: any
 
     face_detected: bool = False
+    mesh_visible: bool = False
 
     ear: float = 0.0
 

@@ -69,7 +69,7 @@ class DetectionCard(ctk.CTkFrame):
 
         # ---------------- Face ----------------
 
-        if result.face_detected:
+        if result.mesh_visible:
 
             self.face_label.configure(
                 text="✅ Face"

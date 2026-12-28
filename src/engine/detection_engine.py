@@ -104,6 +104,7 @@ class DetectionEngine:
             result.phone_bbox = phone_result["bbox"]
 
         results = self.face_detector.detect_faces(frame)
+        result.mesh_visible = bool(results.multi_face_landmarks)
         features, result.tracking = self.face_detector.measure(results, self.head_pose)
         result.low_light = self.face_detector.low_light
         if result.phone_detected:
@@ -131,6 +132,8 @@ class DetectionEngine:
             )
 
         if features is None:
+            # A turn can hide an eye while the current face mesh is still valid.
+            result.frame = self.draw_landmarks(frame, results)
             self.reset_tracking()
             result.yawn_count = self.yawn_detector.total_yawns
             result.blink_count = self.blink_detector.total_blinks

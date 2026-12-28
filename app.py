@@ -155,7 +155,6 @@ def main():
             frame = draw_eye_points(frame, left_eye_pixels)
             frame = draw_eye_points(frame, right_eye_pixels)
             frame = draw_eye_points(frame, mouth_pixels)
-            frame = detector.draw_landmarks(frame, results)
 
         else:
 
@@ -172,6 +171,8 @@ def main():
             ear = mar = pitch = yaw = roll = 0.0
             score = direction = "N/A"
 
+        # Render current landmarks independently of eye and pose validity.
+        frame = detector.draw_landmarks(frame, results)
         current_time = time.perf_counter()
         fps = 1 / max(current_time - previous_time, 1e-6)
         previous_time = current_time
