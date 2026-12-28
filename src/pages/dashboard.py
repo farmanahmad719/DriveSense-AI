@@ -1,7 +1,9 @@
 import customtkinter as ctk
 from theme import *
 import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
+from src.engine.detection_result import DetectionResult
 from tkinter import filedialog, messagebox
 from src.components.sidebar import Sidebar
 from src.components.navbar import Navbar
@@ -116,9 +118,14 @@ class Dashboard(ctk.CTk):
         self.page_container.grid_columnconfigure(0, weight=1)
 
         # ================= LOAD DASHBOARD PAGE =================
+        self.worker = ThreadPoolExecutor(max_workers=1)
+        self.pending = None
+        self.next_source = None
         self.source_active = False
+        self.processed_fps = 0
         self.current_page = None
         self.show_page("Dashboard")
+        self.show_disconnected()
         self.start_live_camera()
 
     def show_page(self, page):
@@ -223,7 +230,29 @@ class Dashboard(ctk.CTk):
 
         if not self.source_active:
             return
-        ret, result = self.engine.process_frame()
+        if self.pending is None:
+            self.pending = self.worker.submit(self.engine.process_frame)
+        if not self.pending.done():
+            self.after(8, self.update_detection)
+            return
+
+        pending, self.pending = self.pending, None
+        try:
+            ret, result = pending.result()
+        except Exception as error:
+            self.engine.stop()
+            self.source_active = False
+            self.current_result = None
+            self.next_source = None
+            self.show_disconnected()
+            messagebox.showerror("Monitoring stopped", str(error), parent=self)
+            return
+
+        if self.next_source is not None:
+            source, self.next_source = self.next_source, None
+            self.open_source(source)
+            self.after(1, self.update_detection)
+            return
         if not ret:
             self.engine.stop()
             self.source_active = False
@@ -233,6 +262,13 @@ class Dashboard(ctk.CTk):
 
         if ret and result is not None:
 
+            self.frame_count += 1
+            current_time = time.monotonic()
+            elapsed = current_time - self.fps_start
+            if elapsed >= 1:
+                self.processed_fps = self.frame_count / elapsed
+                self.frame_count = 0
+                self.fps_start = current_time
             self.current_result = result
             if self.current_page is not self.dashboard_page:
                 self.dashboard_page.bottom.alert_card.update_data(result)
@@ -250,29 +286,17 @@ class Dashboard(ctk.CTk):
 
             # ---------------- SESSION HISTORY ----------------
 
-            current_time = time.time()
-
             if result.face_detected and current_time - self.last_history_time >= 1:
 
                 self.session_history.append(replace(result, frame=None))
 
                 self.last_history_time = current_time
 
-        # ---------------- ANALYTICS ----------------
+                if hasattr(self.current_page, "update_data"):
+                    self.current_page.update_data(self.session_history)
 
-        if hasattr(
-            self.current_page,
-            "update_data"
-        ):
+        self.after(1, self.update_detection)
 
-            self.current_page.update_data(
-                self.session_history
-            )
-
-        self.after(
-            30,
-            self.update_detection
-        )  
     def select_recorded_video(self):
 
         video_path = filedialog.askopenfilename(
@@ -294,6 +318,7 @@ class Dashboard(ctk.CTk):
             return
 
         self.open_source(video_path)
+
     def start_live_camera(self):
 
         camera_id = self.settings_manager.get(
@@ -303,6 +328,10 @@ class Dashboard(ctk.CTk):
         self.open_source(camera_id)
 
     def open_source(self, source):
+        # Only replace the capture between frames, never during a worker read.
+        if self.pending is not None:
+            self.next_source = source
+            return
         was_active = self.source_active
         try:
             self.engine.start(source)
@@ -311,6 +340,11 @@ class Dashboard(ctk.CTk):
                 self.show_disconnected()
             messagebox.showwarning("DriveSense AI", f"{error}\nUse Live Monitoring to retry or select a video.", parent=self)
             return
+        self.current_result = None
+        self.show_disconnected()
+        self.fps_start = time.monotonic()
+        self.frame_count = 0
+        self.processed_fps = 0
         self.source_active = True
         self.last_history_time = 0
         if not was_active:
@@ -318,11 +352,18 @@ class Dashboard(ctk.CTk):
 
     def show_disconnected(self):
         self.dashboard_page.content.camera.camera.set_connection(False)
+        offline = DetectionResult(frame=None, tracking="Offline", phone_checked=False)
+        self.dashboard_page.content.right.update_data(offline, "-")
         self.dashboard_page.bottom.driver_card.set_status("UNKNOWN")
+        self.dashboard_page.bottom.trip_card.update_data(offline)
+        self.dashboard_page.bottom.detection_card.update_data(offline)
         if hasattr(self, "live_monitoring_page"):
             self.live_monitoring_page.camera.set_connection(False)
-            self.live_monitoring_page.driver.set_status("UNKNOWN")
+            self.live_monitoring_page.driver.update_data(offline)
 
     def destroy(self):
+        self.source_active = False
+        self.worker.shutdown(wait=True, cancel_futures=True)
         self.engine.stop()
+        self.engine.face_detector.face_mesh.close()
         super().destroy()

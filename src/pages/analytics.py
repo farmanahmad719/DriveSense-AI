@@ -77,6 +77,8 @@ class AnalyticsPage(ctk.CTkFrame):
 
             return
 
+        # Ten plotted samples plus the preceding blink count for the first delta.
+        history = history[-11:]
         # ---------------- Attention ----------------
 
         attention_data = []

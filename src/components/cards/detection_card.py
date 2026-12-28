@@ -99,7 +99,10 @@ class DetectionCard(ctk.CTkFrame):
 
         # ---------------- Phone ----------------
 
-        if result.phone_detected:
+        if not result.phone_checked:
+            if result.tracking == "Offline":
+                self.phone_label.configure(text="Phone -")
+        elif result.phone_detected:
 
             self.phone_label.configure(
                 text="✅ Phone"
@@ -126,6 +129,8 @@ class DetectionCard(ctk.CTkFrame):
         if not result.face_detected:
             self.head_label.configure(text="Head -")
             self.eyes_label.configure(text="Eyes -")
+            self.ml_label.configure(text="ML: UNKNOWN")
+            return
         ml_state = result.ml_state
 
         confidence = result.ml_confidence * 100

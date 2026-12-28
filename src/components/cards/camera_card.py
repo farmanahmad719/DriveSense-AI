@@ -193,6 +193,7 @@ class CameraCard(ctk.CTkFrame):
 
             self.camera_label.configure(image=None, text="No input")
             self.camera_label._label.configure(image="")
+            self.camera_label.image = None
             self.fps_label.configure(text="-")
             self.resolution_label.configure(text="-")
             self.status_label.configure(
@@ -200,12 +201,21 @@ class CameraCard(ctk.CTkFrame):
                 text_color=RED
             )
             
+    def update_tracking(self, result):
+        status = result.tracking
+        if result.low_light:
+            status += " | Low light"
+        if self.status_label.cget("text") != status:
+            self.status_label.configure(text=status, text_color=(
+                ACCENT if result.face_detected and not result.low_light else ORANGE
+            ))
+
     def update_frame(self, frame, fps):
         if not self.connected:
             self.set_connection(True)
         height, width = frame.shape[:2]
         self.resolution_label.configure(text=f"{width} x {height}")
-        self.fps_label.configure(text=f"{fps:.1f}")
+        self.fps_label.configure(text=f"{fps:.1f}" if fps else "-")
 
         frame = cv2.cvtColor(
             frame,

@@ -30,7 +30,19 @@ class DashboardSmokeTest(unittest.TestCase):
             app.settings_manager.settings.update(alarm_enabled=False, screenshot_enabled=False)
             app.update_idletasks()
             self.assertFalse(app.source_active)
+            labels = []
+            worker_ticks = []
+
+            def observe():
+                if app.pending is not None and not app.pending.done():
+                    worker_ticks.append(True)
+                if app.current_result is not None:
+                    labels.append(app.dashboard_page.bottom.detection_card.ml_label.cget("text"))
+                if app.source_active:
+                    app.after(10, observe)
+
             app.open_source(video)
+            app.after(10, observe)
             with patch("tkinter.messagebox.showwarning") as warning:
                 app.open_source(video + ".missing")
                 warning.assert_called_once()
@@ -56,7 +68,10 @@ class DashboardSmokeTest(unittest.TestCase):
                              "ear mar pitch yaw roll blink_count yawn_count".split())
             self.assertEqual(model.predict(sample), (sample.ml_state, sample.ml_confidence))
             label = app.dashboard_page.bottom.detection_card.ml_label.cget("text")
-            self.assertIn(sample.ml_state, label)
+            self.assertTrue(worker_ticks)
+            self.assertTrue(any(sample.ml_state in text for text in labels))
+            self.assertIn("UNKNOWN", label)
+            self.assertIsNone(app.dashboard_page.content.right.gauges.attention_gauge.gauge.value)
             app.sidebar.change_page("Live Monitoring")
             before = len(app.session_history)
             with patch("tkinter.filedialog.askopenfilename", return_value="videos/demo.mp4"):
@@ -66,6 +81,26 @@ class DashboardSmokeTest(unittest.TestCase):
             self.assertGreater(len(app.session_history), before)
             self.assertFalse(app.live_monitoring_page.camera.connected)
             self.assertIsNone(app.engine.camera.cap)
+            self.assertGreater(app.processed_fps, 0)
+
+            # A new request during a read must wait, then replace the source once.
+            app.open_source(video)
+            with patch.object(app.engine.head_pose, "estimate_pose", return_value=None):
+                initial = len(app.session_history)
+                requests = []
+
+                def switch_during_processing():
+                    if app.pending is not None:
+                        app.open_source(video)
+                        requests.append(app.next_source)
+                    elif app.source_active:
+                        app.after(5, switch_during_processing)
+
+                app.after(5, switch_during_processing)
+                run_until_eof()
+                self.assertEqual(requests, [video])
+                self.assertIsNone(app.next_source)
+                self.assertEqual(len(app.session_history), initial)
 
             for page in ("Analytics", "Alerts", "Reports",
                          "Settings", "Help", "Reports", "Dashboard"):

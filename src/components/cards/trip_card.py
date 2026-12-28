@@ -42,12 +42,12 @@ class TripCard(ctk.CTkFrame):
 
         self.add_row(
             "Attention",
-            "100%"
+            "-"
         )
 
         self.add_row(
             "Risk",
-            "Low"
+            "-"
         )
 
         # ---------------- Internal State ----------------
@@ -94,6 +94,11 @@ class TripCard(ctk.CTkFrame):
 
     def update_data(self, result):
 
+        if not result.face_detected:
+            self.value_labels["Attention"].configure(text="-")
+            self.value_labels["Risk"].configure(text="High" if result.phone_detected else "-")
+            return
+
         # ---------------- Attention ----------------
 
         attention = max(
@@ -110,7 +115,7 @@ class TripCard(ctk.CTkFrame):
 
         # ---------------- Risk ----------------
 
-        if result.is_drowsy:
+        if result.phone_detected or result.is_drowsy:
 
             risk = "High"
 

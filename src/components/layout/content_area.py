@@ -64,12 +64,13 @@ class ContentArea(ctk.CTkFrame):
 
         # Update camera frame
 
-        fps = self.dashboard.engine.get_fps()
+        fps = self.dashboard.processed_fps
         self.camera.update_frame(result.frame, fps)
+        self.camera.camera.update_tracking(result)
 
         # Update right-side metrics
 
         self.right.update_data(
             result,
-            round(fps)
+            round(fps) if fps else "-"
         )
