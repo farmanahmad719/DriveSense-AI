@@ -1,5 +1,6 @@
 import cv2
 import mediapipe as mp
+from src.detection.tracking import prepare_frame, valid_pose, visible_features
 
 
 class FaceDetector:
@@ -29,7 +30,8 @@ class FaceDetector:
 
     def detect_faces(self, frame):
 
-        rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+        self.analysis_frame, self.low_light = prepare_frame(frame)
+        rgb_frame = cv2.cvtColor(self.analysis_frame, cv2.COLOR_BGR2RGB)
 
         rgb_frame.flags.writeable = False
 
@@ -38,6 +40,18 @@ class FaceDetector:
         rgb_frame.flags.writeable = True
 
         return results
+
+    def measure(self, results, estimator):
+        if not results.multi_face_landmarks:
+            return None, "No face"
+        face = results.multi_face_landmarks[0]
+        features = visible_features(self.analysis_frame, face)
+        if features is None:
+            return None, "Check visibility"
+        pose = estimator.estimate_pose(self.analysis_frame, face)
+        if not valid_pose(pose):
+            return None, "Pose unavailable"
+        return (*features, pose), "Tracking"
 
     def draw_landmarks(self, frame, results):
         """

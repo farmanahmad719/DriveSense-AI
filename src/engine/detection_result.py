@@ -18,7 +18,11 @@ class DetectionResult:
 
     roll: float = 0.0
 
-    direction: str = "FORWARD"
+    direction: str = "UNKNOWN"
+    tracking: str = "No face"
+    low_light: bool = False
+    calibrated: bool = False
+    ear_threshold: float = 0.25
 
     blink_count: int = 0
 
